@@ -34,6 +34,8 @@ describe("IngestionService (unit)", () => {
       deletePagesByVolumeId: vi.fn(),
       createPages: vi.fn(),
       upsertTracker: vi.fn(),
+      findExcludedManga: vi.fn().mockResolvedValue(null),
+      removeExcludedManga: vi.fn().mockResolvedValue({ count: 1 }),
     };
 
     storageMock = {
@@ -107,6 +109,34 @@ describe("IngestionService (unit)", () => {
     // Ensure manga record is NOT created in database
     expect(repoMock.createManga).not.toHaveBeenCalled();
     expect(repoMock.upsertTracker).not.toHaveBeenCalled();
+  });
+
+  describe("excluded mangas", () => {
+    const plan = { externalId: "ext-deleted", title: "Deleted Manga", volumes: [{ volumeNumber: 1 }] };
+
+    beforeEach(() => {
+      vi.spyOn(service, "analyze").mockResolvedValue({ plan, summary: {} } as any);
+      repoMock.findExcludedManga.mockResolvedValue({ externalMangaId: "ext-deleted" });
+    });
+
+    it("should refuse to import a manga an admin deleted on purpose", async () => {
+      await expect(service.ingest("ext-deleted")).rejects.toMatchObject({
+        code: "MANGA_EXCLUDED",
+        statusCode: 409,
+      });
+      expect(repoMock.createManga).not.toHaveBeenCalled();
+      expect(repoMock.removeExcludedManga).not.toHaveBeenCalled();
+    });
+
+    it("should lift the exclusion when allowExcluded is set", async () => {
+      repoMock.findMangaByExternalId.mockResolvedValue(null);
+      repoMock.findMangaByTitle.mockResolvedValue(null);
+      // Stop right after the exclusion check; the rest of ingestion is covered elsewhere.
+      repoMock.createManga.mockRejectedValue(new Error("stop here"));
+
+      await expect(service.ingest("ext-deleted", { allowExcluded: true })).rejects.toThrow("stop here");
+      expect(repoMock.removeExcludedManga).toHaveBeenCalledWith("ext-deleted");
+    });
   });
 
   describe("processVolume page versions", () => {
