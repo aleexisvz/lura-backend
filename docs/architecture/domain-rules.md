@@ -24,7 +24,17 @@
 - **XP Formula**:
   - Base XP: `durationMinutes * READING_XP_PER_MINUTE` (default: 2 XP/min).
   - Multipliers: On weekends (UTC Saturday/Sunday), the "Hot Weekend" event activates, multiplying XP awards by `READING_XP_WEEKEND_MULTIPLIER` (default: 2x).
-- **Level Calculation**: Level increases progressively according to `level * 20` XP requirements per tier. Level and accumulated XP are strictly monotonic (they never decrease).
+- **Level Calculation**: Level increases progressively according to `level * 20` XP requirements per tier. Level and accumulated XP only go up while reading. The one exception is deleting a manga (see below), which takes back the XP it produced, so the level can drop.
+
+---
+
+## Deleting a Manga
+
+- **Admin only**: `DELETE /manga/:mangaId`. The manga, its volumes and pages, every user's progress and completions on it, and its reading sessions are removed.
+- **Reading stats are reversed**: `MangaReadingStats` records the XP, reading time and sessions each user earned on each manga. Deleting the manga subtracts those from `User.readingXpTotal`, `readingTimeTotalSeconds`, `readingTimeMangaSeconds` and `readingSessionsCount` (never below zero), so the level and the profile totals no longer count it. Pages read, volumes read and mangas read are computed from the deleted rows, so they update on their own.
+- **Approximate history**: the daily purge deletes reading sessions older than 30 days, so the ledger was backfilled only from the sessions that still existed when it was added. Reading from before that and already purged is not reversed. Reading since then is exact.
+- **Storage after the database**: R2 files are deleted after the database commit. If that fails, the manga is still gone and only unreferenced files remain; the failure is logged and the response has `storageCleaned: false`.
+- **Not re-imported**: deleting a manga that came from MangaDex adds its MangaDex id to `ExcludedManga`. Ingestion refuses it with `MANGA_EXCLUDED` unless `--allow-excluded` is passed, which also lifts the exclusion. Mangas uploaded by hand have no MangaDex id and are not excluded.
 
 ---
 

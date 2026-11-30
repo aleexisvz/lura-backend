@@ -84,6 +84,10 @@ No authentication, and excluded from the rate limit. Intended for monitors and h
   ```
 - `POST /manga` (Admin) — Create a manga entry.
 - `PATCH /manga/:mangaId` (Admin) — Update manga metadata.
+- `DELETE /manga/:mangaId` (Admin) — Delete a manga and take its reading out of every user's XP, level, reading time and session count. Returns what was reversed. See "Deleting a Manga" in the domain rules.
+  ```json
+  { "id": "...", "title": "...", "usersAffected": 3, "xpRemoved": 240, "secondsRemoved": 7200, "sessionsRemoved": 12, "storageCleaned": true }
+  ```
 - `POST /manga/:mangaId/upload-cover` (Admin) — Upload series cover image.
 - `POST /manga/:mangaId/volumes` (Admin) — Create a new volume record.
 - `PATCH /manga/:mangaId/volumes/:volumeId` (Admin) — Update volume details.
