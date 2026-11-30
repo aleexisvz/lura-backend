@@ -29,6 +29,7 @@ model User {
   mangaProgress     MangaProgress[]
   volumeCompletions VolumeCompletion[]
   bookProgress      BookProgress[]
+  mangaReadingStats MangaReadingStats[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -271,4 +272,32 @@ model VolumeCompletion {
 
   @@unique([userId, volumeId])
   @@index([userId])
+}
+
+// Lifetime reading totals a user earned on one manga. It is what lets a manga be
+// deleted without leaving its XP, time and sessions in the user's cached totals.
+// mangaId has no foreign key, like ReadingSession.contentId.
+model MangaReadingStats {
+  id        String   @id @default(cuid())
+  userId    String
+  mangaId   String
+  xp        Int      @default(0)
+  seconds   Int      @default(0)
+  sessions  Int      @default(0)
+
+  User      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([userId, mangaId])
+  @@index([mangaId])
+}
+
+// MangaDex titles an admin deleted on purpose. Ingestion refuses them so they do not come back.
+model ExcludedManga {
+  id              String   @id @default(cuid())
+  externalMangaId String   @unique
+  title           String
+  createdAt       DateTime @default(now())
 }
