@@ -56,6 +56,8 @@ export class IngestionService {
     mangaIdOrUrlOrTitle: string,
     options?: {
       force?: boolean;
+      // Lets an admin bring back a manga that was deleted on purpose.
+      allowExcluded?: boolean;
       onProgress?: (progress: {
         step: string;
         currentVolume?: number;
@@ -73,6 +75,18 @@ export class IngestionService {
         statusCode: 400,
         message: `No se puede importar el manga "${plan.title}" porque no cuenta con los primeros volúmenes disponibles (Tomo 1 en adelante de forma continua).`,
       });
+    }
+
+    const excluded = await this.repo.findExcludedManga(plan.externalId);
+    if (excluded) {
+      if (!options?.allowExcluded) {
+        throw new AppError({
+          code: "MANGA_EXCLUDED",
+          statusCode: 409,
+          message: `"${plan.title}" was deleted on purpose and is excluded from ingestion. Use the allow-excluded option to import it again.`,
+        });
+      }
+      await this.repo.removeExcludedManga(plan.externalId);
     }
 
     const notify = options?.onProgress || (() => {});
