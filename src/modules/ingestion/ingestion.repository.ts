@@ -1,4 +1,5 @@
 import { prisma } from "../../infrastructure/database/prisma.js";
+import { deleteMangaAndReverseStats } from "../manga/manga-deletion.js";
 import type { ContentLanguage, IngestionStatus, MangaStatus, VolumeStatus } from "@prisma/client";
 
 export class IngestionRepository {
@@ -180,21 +181,15 @@ export class IngestionRepository {
   }
 
   async deleteManga(mangaId: string) {
-    return prisma.$transaction(async (tx) => {
-      await tx.mangaProgress.deleteMany({ where: { mangaId } });
-      await tx.volumeCompletion.deleteMany({ where: { mangaId } });
-      await tx.mangaTag.deleteMany({ where: { mangaId } });
-      await tx.mangaIngestionTracker.deleteMany({ where: { mangaId } });
+    return prisma.$transaction((tx) => deleteMangaAndReverseStats(tx, mangaId));
+  }
 
-      const volumes = await tx.volume.findMany({ where: { mangaId }, select: { id: true } });
-      const volIds = volumes.map((v) => v.id);
-      if (volIds.length > 0) {
-        await tx.page.deleteMany({ where: { volumeId: { in: volIds } } });
-        await tx.volume.deleteMany({ where: { mangaId } });
-      }
+  async findExcludedManga(externalMangaId: string) {
+    return prisma.excludedManga.findUnique({ where: { externalMangaId } });
+  }
 
-      return tx.manga.delete({ where: { id: mangaId } });
-    });
+  async removeExcludedManga(externalMangaId: string) {
+    return prisma.excludedManga.deleteMany({ where: { externalMangaId } });
   }
 
   async findAllTrackers() {

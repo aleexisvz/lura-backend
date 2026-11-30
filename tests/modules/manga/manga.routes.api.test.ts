@@ -446,6 +446,44 @@ describe("Manga routes (api)", () => {
       expect(matching.json()).toHaveLength(1);
     });
   });
+
+  describe("DELETE /manga/:mangaId", () => {
+    it("should reject a non-admin user", async () => {
+      const manga = await prisma.manga.create({ data: { title: "Protected" } });
+
+      const response = await app.inject({
+        method: "DELETE",
+        url: `/manga/${manga.id}`,
+        headers: buildAuthHeader(app, "USER"),
+      });
+
+      expect(response.statusCode).toBe(403);
+      expect(await prisma.manga.count({ where: { id: manga.id } })).toBe(1);
+    });
+
+    it("should return 404 for an unknown manga", async () => {
+      const response = await app.inject({
+        method: "DELETE",
+        url: "/manga/does-not-exist",
+        headers: buildAuthHeader(app, "ADMIN"),
+      });
+
+      expect(response.statusCode).toBe(404);
+      expect(response.json().code).toBe("MANGA_NOT_FOUND");
+    });
+
+    it("should delete the manga for an admin and report what was reversed", async () => {
+      const manga = await prisma.manga.create({ data: { title: "Gone" } });
+
+      const response = await app.inject({
+        method: "DELETE",
+        url: `/manga/${manga.id}`,
+        headers: buildAuthHeader(app, "ADMIN"),
+      });
+
+      expect(response.statusCode).toBe(200);
+      expect(response.json()).toMatchObject({ id: manga.id, title: "Gone", usersAffected: 0 });
+      expect(await prisma.manga.count({ where: { id: manga.id } })).toBe(0);
+    });
+  });
 });
-
-

@@ -100,6 +100,25 @@ export class ReadingSessionRepository {
                 data: userUpdateData,
             });
 
+            // Keep a per-manga total so deleting the manga can take this reading back out.
+            if (contentType === "MANGA") {
+                await tx.mangaReadingStats.upsert({
+                    where: { userId_mangaId: { userId, mangaId: updatedSession.contentId } },
+                    create: {
+                        userId,
+                        mangaId: updatedSession.contentId,
+                        xp: xpAwarded,
+                        seconds: durationSeconds,
+                        sessions: 1,
+                    },
+                    update: {
+                        xp: { increment: xpAwarded },
+                        seconds: { increment: durationSeconds },
+                        sessions: { increment: 1 },
+                    },
+                });
+            }
+
             return updatedSession;
         });
     }

@@ -2,6 +2,7 @@ import type { Prisma } from "@prisma/client";
 import { prisma } from "../../infrastructure/database/prisma.js";
 import { keysetAfter, type PageRequest } from "../../shared/http/pagination.js";
 import type { UpdateMangaDTO, UpdateVolumeDTO } from "./manga.types.js";
+import { deleteMangaAndReverseStats } from "./manga-deletion.js";
 
 const mangaWithTagsInclude = {
   mangaTags: {
@@ -233,6 +234,38 @@ export class MangaRepository {
     return prisma.manga.findUnique({
       where: { id },
       include: mangaWithTagsInclude,
+    });
+  }
+
+  findMangaWithTracker(id: string) {
+    return prisma.manga.findUnique({
+      where: { id },
+      select: {
+        id: true,
+        title: true,
+        ingestionTracker: { select: { externalMangaId: true } },
+      },
+    });
+  }
+
+  /**
+   * Deletes the manga and reverses its reading stats in one transaction.
+   * When the manga came from MangaDex, it is also added to the excluded list so
+   * ingestion does not bring it back.
+   */
+  deleteMangaAndReverseStats(
+    mangaId: string,
+    exclusion: { externalMangaId: string; title: string } | null
+  ) {
+    return prisma.$transaction(async (tx) => {
+      if (exclusion) {
+        await tx.excludedManga.upsert({
+          where: { externalMangaId: exclusion.externalMangaId },
+          create: exclusion,
+          update: { title: exclusion.title },
+        });
+      }
+      return deleteMangaAndReverseStats(tx, mangaId);
     });
   }
 

@@ -33,6 +33,8 @@ export async function resetTestDatabase() {
       "MangaProgress",
       "VolumeCompletion",
       "ReadingSession",
+      "MangaReadingStats",
+      "ExcludedManga",
       "Manga",
       "User"
     RESTART IDENTITY CASCADE;

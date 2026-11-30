@@ -13,7 +13,7 @@ Desarrollado con Fastify v5, Prisma v7 + PostgreSQL, JWT para autenticación, Cl
 | `/auth` | Registro, login con JWT y promoción de administradores | Público / Admin |
 | `/users` | Perfil del usuario autenticado, actualización y avatar | Autenticado |
 | `/tags` | Listado y creación de etiquetas (géneros/temáticas) para manga y libros | Autenticado / Admin |
-| `/manga` | Catálogo de mangas, volúmenes, páginas, portadas y rankings | Autenticado / Admin |
+| `/manga` | Catálogo de mangas, volúmenes, páginas, portadas y rankings. `DELETE /manga/:mangaId` (Admin) borra el manga y revierte el XP, nivel y tiempo de lectura que generó | Autenticado / Admin |
 | `/books` | Catálogo de libros EPUB, subida de archivos, portadas y progreso | Autenticado / Admin |
 | `/reading` | Sesiones de lectura, progreso de manga y completitud de volúmenes | Autenticado |
 | `/users/me/reading-stats` | Estadísticas unificadas de lectura (manga + libros) y nivel de XP | Autenticado |

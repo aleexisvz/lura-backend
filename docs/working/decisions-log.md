@@ -12,6 +12,8 @@
 - **Session Auto-Closing**: Starting a new reading session automatically finalizes any open, dangling session, preventing inflated reading times caused by abrupt browser crashes.
 - **Session Duration Capping**: Maximum reading duration per session is capped (default 30 minutes) to prevent idle session exploitation.
 - **Monotonic Lifetime Stats**: When resetting a volume's progress to re-read, read pages are accumulated into `historicalPagesRead` so cumulative profile statistics never drop.
+- **Per-Manga Reading Ledger**: `MangaReadingStats` keeps the XP, time and sessions per user and manga, because the session purge makes the sessions unreliable as a source. Deleting a manga reverses it, so XP and level are no longer strictly monotonic. The backfill is approximate for purged history.
+- **Deleted Mangas Stay Deleted**: Deleting a MangaDex manga records it in `ExcludedManga`, and ingestion refuses it unless `allowExcluded` is set. The database is deleted before R2, so a storage failure leaves only orphan files.
 - **Weekend XP Event**: Automated 2x multiplier applied during Saturday and Sunday (UTC) to incentivize reading activity.
 
 ## Observability

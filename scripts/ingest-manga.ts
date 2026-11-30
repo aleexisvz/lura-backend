@@ -7,6 +7,7 @@ async function main() {
   const args = process.argv.slice(2);
   const isDryRun = args.includes("--dry-run");
   const isForce = args.includes("--force");
+  const allowExcluded = args.includes("--allow-excluded");
   const nonFlagArgs = args.filter((a) => !a.startsWith("--"));
   const targetArg = nonFlagArgs.join(" ").trim().replace(/^["']|["']$/g, "");
 
@@ -16,7 +17,7 @@ async function main() {
   Lura Autonomous Manga Ingestor (ETL + Fallback)
 ======================================================
 Uso:
-  npm run ingest:manga <Título_o_URL_o_ID_MangaDex> [--dry-run] [--force]
+  npm run ingest:manga <Título_o_URL_o_ID_MangaDex> [--dry-run] [--force] [--allow-excluded]
 
 Ejemplos:
   npm run ingest:manga "Chainsaw Man" -- --dry-run
@@ -78,6 +79,7 @@ Ejemplos:
 
     const result = await service.ingest(targetArg, {
       force: isForce,
+      allowExcluded,
       onProgress: (p) => {
         if (p.currentVolume && p.totalVolumes) {
           console.log(`>> [${p.currentVolume}/${p.totalVolumes}] ${p.step}`);

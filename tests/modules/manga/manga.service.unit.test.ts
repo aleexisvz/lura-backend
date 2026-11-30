@@ -8,6 +8,8 @@ describe("MangaService (unit)", () => {
     findRecentUpdates: vi.fn(),
     findTopRankings: vi.fn(),
     findMangaById: vi.fn(),
+    findMangaWithTracker: vi.fn(),
+    deleteMangaAndReverseStats: vi.fn(),
     findVolumesByMangaId: vi.fn(),
     createManga: vi.fn(),
     createVolume: vi.fn(),
@@ -23,6 +25,7 @@ describe("MangaService (unit)", () => {
     exists: vi.fn(),
     getFileStats: vi.fn(),
     createReadStream: vi.fn(),
+    deleteMangaFiles: vi.fn(),
   };
 
   const tagsRepo = {
@@ -227,6 +230,66 @@ describe("MangaService (unit)", () => {
         { index: 2, imageUrl: "https://cdn.example.com/manga/m-1/volumes/v-1/pages/002.webp" },
         { index: 3, imageUrl: "https://cdn.example.com/manga/m-1/volumes/v-1/pages/003.webp" },
       ]);
+    });
+  });
+
+  describe("deleteManga()", () => {
+    const summary = { usersAffected: 2, xpRemoved: 90, secondsRemoved: 2700, sessionsRemoved: 5 };
+
+    it("should throw MANGA_NOT_FOUND and touch nothing when the manga does not exist", async () => {
+      repo.findMangaWithTracker.mockResolvedValue(null);
+
+      await expect(service.deleteManga("missing")).rejects.toMatchObject({ code: "MANGA_NOT_FOUND" });
+      expect(repo.deleteMangaAndReverseStats).not.toHaveBeenCalled();
+      expect(storage.deleteMangaFiles).not.toHaveBeenCalled();
+    });
+
+    it("should exclude a MangaDex manga from ingestion and clean storage after the database", async () => {
+      repo.findMangaWithTracker.mockResolvedValue({
+        id: "m1",
+        title: "One Piece",
+        ingestionTracker: { externalMangaId: "ext-1" },
+      });
+      repo.deleteMangaAndReverseStats.mockResolvedValue(summary);
+
+      const result = await service.deleteManga("m1");
+
+      expect(repo.deleteMangaAndReverseStats).toHaveBeenCalledWith("m1", {
+        externalMangaId: "ext-1",
+        title: "One Piece",
+      });
+      expect(storage.deleteMangaFiles).toHaveBeenCalledWith("m1");
+      expect(repo.deleteMangaAndReverseStats.mock.invocationCallOrder[0]).toBeLessThan(
+        storage.deleteMangaFiles.mock.invocationCallOrder[0]!
+      );
+      expect(result).toEqual({ id: "m1", title: "One Piece", ...summary, storageCleaned: true });
+    });
+
+    it("should not add an exclusion for a manga that was uploaded by hand", async () => {
+      repo.findMangaWithTracker.mockResolvedValue({ id: "m2", title: "Manual", ingestionTracker: null });
+      repo.deleteMangaAndReverseStats.mockResolvedValue(summary);
+
+      await service.deleteManga("m2");
+
+      expect(repo.deleteMangaAndReverseStats).toHaveBeenCalledWith("m2", null);
+    });
+
+    it("should still succeed and report it when storage cleanup fails", async () => {
+      repo.findMangaWithTracker.mockResolvedValue({ id: "m3", title: "X", ingestionTracker: null });
+      repo.deleteMangaAndReverseStats.mockResolvedValue(summary);
+      storage.deleteMangaFiles.mockRejectedValue(new Error("R2 down"));
+
+      const result = await service.deleteManga("m3");
+
+      expect(result.storageCleaned).toBe(false);
+    });
+
+    it("should not touch storage when the database deletion fails", async () => {
+      repo.findMangaWithTracker.mockResolvedValue({ id: "m4", title: "X", ingestionTracker: null });
+      repo.deleteMangaAndReverseStats.mockRejectedValue(new Error("db down"));
+
+      await expect(service.deleteManga("m4")).rejects.toThrow("db down");
+      expect(storage.deleteMangaFiles).not.toHaveBeenCalled();
     });
   });
 });

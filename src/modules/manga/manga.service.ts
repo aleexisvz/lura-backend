@@ -13,6 +13,7 @@ import { getImageContentType } from "../../shared/utils/get-image-content-type.j
 import { detectImageKind } from "../../shared/utils/file-signature.js";
 import { toVolumeCoverThumbnail } from "../../shared/utils/volume-cover.js";
 import { TagsRepository } from "../tags/tags.repository.js";
+import { logger } from "../../config/logger.js";
 
 type RawManga = {
   id: string;
@@ -54,6 +55,34 @@ export class MangaService {
     private storage: CloudStorageService,
     private tagsRepo: TagsRepository
   ) {}
+
+  /**
+   * Deletes a manga, takes the reading it produced out of every user's totals, and
+   * removes its files. The database goes first: if storage fails afterwards, the only
+   * leftover is unreferenced files, never a manga that points at missing files.
+   */
+  async deleteManga(mangaId: string) {
+    const manga = await this.repo.findMangaWithTracker(mangaId);
+    if (!manga) {
+      throw notFound("MANGA_NOT_FOUND", "Manga not found");
+    }
+
+    const externalMangaId = manga.ingestionTracker?.externalMangaId;
+    const summary = await this.repo.deleteMangaAndReverseStats(
+      mangaId,
+      externalMangaId ? { externalMangaId, title: manga.title } : null
+    );
+
+    let storageCleaned = true;
+    try {
+      await this.storage.deleteMangaFiles(mangaId);
+    } catch (err) {
+      storageCleaned = false;
+      logger.error({ err, mangaId }, "Manga deleted but its files could not be removed from storage");
+    }
+
+    return { id: manga.id, title: manga.title, ...summary, storageCleaned };
+  }
 
   async getAllMangas(filter: MangaListFilter = { tagIds: [], search: "" }) {
     const mangas = await this.repo.findAllMangas(filter);
