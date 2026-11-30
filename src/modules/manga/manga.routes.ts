@@ -17,6 +17,7 @@ export async function mangaRoutes(app: FastifyInstance) {
 
   app.post("/", { preHandler: requireAdmin }, controller.createManga);
   app.patch("/:mangaId", { preHandler: requireAdmin }, controller.updateManga);
+  app.delete("/:mangaId", { preHandler: requireAdmin }, controller.deleteManga);
 
   app.post("/:mangaId/volumes", { preHandler: requireAdmin }, controller.createVolume);
   app.patch(

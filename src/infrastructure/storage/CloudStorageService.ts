@@ -187,20 +187,30 @@ export class CloudStorageService {
 
   async deleteMangaFiles(mangaId: string) {
     const prefix = this.normalizeKey(`manga/${mangaId}`);
-    const listedObjects = await this.s3.send(
-      new ListObjectsV2Command({ Bucket: this.bucket, Prefix: prefix })
-    );
+    let continuationToken: string | undefined;
 
-    if (!listedObjects.Contents || listedObjects.Contents.length === 0) return;
+    // A listing returns at most 1000 keys, and a manga with many volumes has more pages than that.
+    do {
+      const listedObjects = await this.s3.send(
+        new ListObjectsV2Command({
+          Bucket: this.bucket,
+          Prefix: prefix,
+          ContinuationToken: continuationToken,
+        })
+      );
 
-    await this.s3.send(
-      new DeleteObjectsCommand({
-        Bucket: this.bucket,
-        Delete: {
-          Objects: listedObjects.Contents.filter((obj) => obj.Key).map((obj) => ({ Key: obj.Key! })),
-        },
-      })
-    );
+      const objects = (listedObjects.Contents ?? [])
+        .filter((obj) => obj.Key)
+        .map((obj) => ({ Key: obj.Key! }));
+
+      if (objects.length > 0) {
+        await this.s3.send(
+          new DeleteObjectsCommand({ Bucket: this.bucket, Delete: { Objects: objects } })
+        );
+      }
+
+      continuationToken = listedObjects.IsTruncated ? listedObjects.NextContinuationToken : undefined;
+    } while (continuationToken);
   }
 
   // --- Object Key Mapping & CDN Resolution ---

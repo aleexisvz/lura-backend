@@ -152,6 +152,12 @@ export class MangaController {
     return reply.send(manga);
   };
 
+  deleteManga = async (req: FastifyRequest, reply: FastifyReply) => {
+    const { mangaId } = MangaIdParamsSchema.parse(req.params);
+    const result = await this.service.deleteManga(mangaId);
+    return reply.send(result);
+  };
+
   createVolume = async (req: FastifyRequest, reply: FastifyReply) => {
     const { mangaId } = MangaIdParamsSchema.parse(req.params);
     const { number, title } = CreateVolumeSchema.parse(req.body);
