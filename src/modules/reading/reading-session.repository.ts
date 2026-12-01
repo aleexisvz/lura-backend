@@ -20,6 +20,18 @@ export class ReadingSessionRepository {
         });
     }
 
+    /** Sessions still open that started before `olderThan`, oldest first. */
+    findStaleOpenSessions(olderThan: Date, limit = 200) {
+        return prisma.readingSession.findMany({
+            where: {
+                endedAt: null,
+                startedAt: { lt: olderThan },
+            },
+            orderBy: { startedAt: "asc" },
+            take: limit,
+        });
+    }
+
     create(data: {
         userId: string;
         contentType: "MANGA" | "BOOK";
