@@ -16,6 +16,14 @@
 - **Deleted Mangas Stay Deleted**: Deleting a MangaDex manga records it in `ExcludedManga`, and ingestion refuses it unless `allowExcluded` is set. The database is deleted before R2, so a storage failure leaves only orphan files.
 - **Weekend XP Event**: Automated 2x multiplier applied during Saturday and Sunday (UTC) to incentivize reading activity.
 
+## Volume Planning
+- **Volumes From a Metadata Map, Not From the Files**: A series downloaded chapter by chapter is split into volumes using the chapter -> volume map of MangaDex, read across every language (`getAggregateAllLanguages`). Language only matters for the content, not for which volume a chapter belongs to, so the English-only aggregate lost most of the map. The content itself (the images) always comes from the admin's files.
+- **A Map Is Trusted Only If It Is a Sequence**: MangaDex volume data is community-made and noisy (a chapter 201.5 in "volume 23" of a series that ends at volume 10). A volume is kept only if the volumes start at 1, have no gaps and do not move back in chapter numbers; the first one that breaks the rule and everything after it is dropped.
+- **Sub-Chapters Follow Their Whole Chapter**: Sources number differently (`42.1`, `42.2` against MangaDex's `42`). A sub-chapter the map does not list goes to the volume of its whole chapter, and the plan says it was assigned by base chapter, not by exact match.
+- **AniList Checks, MangaDex Assigns**: AniList has no chapter -> volume data, only the volume count and release status. It is used to warn when MangaDex maps fewer volumes than exist and when a series is still running. It never fails the plan.
+- **Estimate Only a Finished Series**: When there is no map, an even split of the chapters is offered only if AniList says the series is finished and gives a volume count, and every volume is marked `estimated`. For a running series the number of volumes says nothing about how many chapters the admin has, so no guess is made.
+- **Comick and Kitsu Rejected**: Comick blocks server requests on its chapter endpoint (403), and Kitsu sets `volumeNumber` to 1 on every chapter.
+
 ## Observability
 - **Pino Adaptive Request Logging**: Replaced noisy multi-line logs with concise single-line HTTP summaries in development, retaining structured JSON output for production environments.
 
