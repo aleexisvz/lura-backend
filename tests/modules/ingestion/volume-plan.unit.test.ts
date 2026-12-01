@@ -132,6 +132,20 @@ describe("matchChaptersToVolumes", () => {
     expect(volumes[0]?.missingChapters).toEqual([]);
   });
 
+  it("counts a whole chapter as covered when the source split it into parts (Isekai Shoukan: 20 listed, 20.1 and 20.2 present)", () => {
+    const map = new Map<number, string[]>([[5, ["20", "20.1", "20.2", "21", "22"]]]);
+    const { volumes } = matchChaptersToVolumes(["20.1", "20.2", "21", "22"], map);
+    expect(volumes[0]?.missingChapters).toEqual([]);
+    expect(volumes[0]?.status).toBe("complete");
+  });
+
+  it("still reports a part as missing when only another part of the chapter is present", () => {
+    const map = new Map<number, string[]>([[5, ["20", "20.1", "20.2", "21"]]]);
+    const { volumes } = matchChaptersToVolumes(["20.1", "21"], map);
+    expect(volumes[0]?.missingChapters).toEqual(["20.2"]);
+    expect(volumes[0]?.status).toBe("missing_extras");
+  });
+
   it("marks a volume missing_extras when only decimal chapters are missing (Isekai NTR: 34.5)", () => {
     const map = new Map<number, string[]>([[4, ["26", "27", "28", "29", "30", "31", "32", "33", "34", "34.5"]]]);
     const { volumes } = matchChaptersToVolumes(range(26, 34), map);
