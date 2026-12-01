@@ -93,6 +93,20 @@ export class MangaDexClient {
   }
 
   /**
+   * Fetches the volume-to-chapter structure across every language. The volume of a chapter is usually
+   * set by whoever uploads it, in any language, so this covers far more than the English-only aggregate
+   * when the goal is only to know which chapters belong to which volume.
+   */
+  async getAggregateAllLanguages(mangaId: string): Promise<MangaDexAggregateResponse> {
+    const url = `${this.baseUrl}/manga/${mangaId}/aggregate`;
+    const res = await this.rateLimitedFetch(url);
+    if (!res.ok) {
+      throw new Error(`Error obteniendo aggregate de MangaDex (${res.status}): ${await res.text()}`);
+    }
+    return (await res.json()) as MangaDexAggregateResponse;
+  }
+
+  /**
    * Fetches all available chapters for the manga in specified languages (with automatic pagination)
    */
   async getChapters(mangaId: string, languages: string[] = ["es", "es-la", "en"]): Promise<MangaDexChapterData[]> {
@@ -200,6 +214,20 @@ export class MangaDexClient {
     const res = await this.rateLimitedFetch(url);
     if (!res.ok) {
       throw new Error(`Error buscando mangas descubribles en MangaDex (${res.status}): ${await res.text()}`);
+    }
+    const json = await res.json();
+    return (json.data || []) as MangaDexMangaData[];
+  }
+
+  /**
+   * Searches MangaDex by title and returns up to `limit` candidates, most followed first. The most
+   * followed result is usually the series itself rather than a spin-off that shares words in its title.
+   */
+  async searchMangaCandidates(title: string, limit = 5): Promise<MangaDexMangaData[]> {
+    const url = `${this.baseUrl}/manga?title=${encodeURIComponent(title.trim())}&limit=${limit}&order[followedCount]=desc`;
+    const res = await this.rateLimitedFetch(url);
+    if (!res.ok) {
+      throw new Error(`Error buscando manga por título en MangaDex (${res.status}): ${await res.text()}`);
     }
     const json = await res.json();
     return (json.data || []) as MangaDexMangaData[];
