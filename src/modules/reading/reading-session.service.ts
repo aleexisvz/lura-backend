@@ -6,6 +6,8 @@ import { AppError } from "../../shared/errors/AppError.js";
 import { CloudStorageService } from "../../infrastructure/storage/CloudStorageService.js";
 import { BookProgressService } from "../book/book-progress.service.js";
 import { ReadingReadersRepository, type ReaderEntry } from "./reading-readers.repository.js";
+import { logger } from "../../config/logger.js";
+import { errorTracker } from "../../shared/observability/error-tracker.instance.js";
 
 const DEFAULT_AUTO_CLOSED_SESSION_CAP_SECONDS = 30 * 60;
 
@@ -58,7 +60,6 @@ export class ReadingSessionService {
         contentId: string
     ) {
         const now = new Date();
-        const autoClosedSessionCapSeconds = resolveAutoClosedSessionCapSeconds();
 
         // A user can only have one active session at a time.
         // If an unclosed session exists (e.g. the client crashed without
@@ -67,24 +68,7 @@ export class ReadingSessionService {
         const openSession = await this.repo.findOpenSessionByUser(userId);
 
         if (openSession) {
-            // Convert millisecond difference to whole seconds.
-            // Math.max guards against clock skew producing a negative value.
-            const elapsedSeconds = Math.max(
-                0,
-                Math.floor((now.getTime() - openSession.startedAt.getTime()) / 1000)
-            );
-            const durationSeconds = Math.min(elapsedSeconds, autoClosedSessionCapSeconds);
-            const endedAt = new Date(openSession.startedAt.getTime() + durationSeconds * 1000);
-            const xpAwarded = calculateSessionXp(durationSeconds, { at: endedAt });
-
-            await this.repo.closeWithAward({
-                sessionId: openSession.id,
-                userId,
-                endedAt,
-                durationSeconds,
-                xpAwarded,
-                contentType: openSession.contentType,
-            });
+            await this.closeOpenSession(openSession, now);
         }
 
         return this.repo.create({
@@ -93,6 +77,68 @@ export class ReadingSessionService {
             contentId,
             startedAt: now,
         });
+    }
+
+    /**
+     * Closes sessions that are still open after the auto-close cap, e.g. because the client died
+     * before sending the end request. Runs from a cron job so a stale session never lingers
+     * until the user happens to read again. Returns how many sessions were closed.
+     */
+    async closeStaleSessions(now: Date = new Date()) {
+        const capSeconds = resolveAutoClosedSessionCapSeconds();
+        const cutoff = new Date(now.getTime() - capSeconds * 1000);
+        const staleSessions = await this.repo.findStaleOpenSessions(cutoff);
+
+        let closed = 0;
+        for (const session of staleSessions) {
+            try {
+                await this.closeOpenSession(session, now);
+                closed += 1;
+            } catch (error) {
+                // Keep going: one broken session must not block the rest.
+                logger.error({ err: error, sessionId: session.id }, "Failed to close stale reading session");
+                errorTracker.captureException(error, { module: "reading-session", action: "close-stale" });
+            }
+        }
+        return closed;
+    }
+
+    /**
+     * Finalizes a session left open, crediting its time and XP (capped).
+     * If crediting fails, the error is reported and the session is still closed without
+     * touching the user's totals, so a bug in the award never leaves it open or blocks
+     * the next session from starting.
+     */
+    private async closeOpenSession(
+        openSession: { id: string; userId: string; contentType: "MANGA" | "BOOK"; startedAt: Date },
+        now: Date
+    ) {
+        // Math.max guards against clock skew producing a negative value.
+        const elapsedSeconds = Math.max(
+            0,
+            Math.floor((now.getTime() - openSession.startedAt.getTime()) / 1000)
+        );
+        const durationSeconds = Math.min(elapsedSeconds, resolveAutoClosedSessionCapSeconds());
+        const endedAt = new Date(openSession.startedAt.getTime() + durationSeconds * 1000);
+        const xpAwarded = calculateSessionXp(durationSeconds, { at: endedAt });
+
+        try {
+            await this.repo.closeWithAward({
+                sessionId: openSession.id,
+                userId: openSession.userId,
+                endedAt,
+                durationSeconds,
+                xpAwarded,
+                contentType: openSession.contentType,
+            });
+        } catch (error) {
+            logger.error(
+                { err: error, sessionId: openSession.id },
+                "Could not credit an open reading session; closing it without awarding"
+            );
+            errorTracker.captureException(error, { module: "reading-session", action: "close-open" });
+            await this.repo.updateEnd(openSession.id, endedAt, durationSeconds);
+        }
     }
 
     async endSession(userId: string, sessionId: string) {
