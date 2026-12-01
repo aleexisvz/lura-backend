@@ -4,6 +4,7 @@ import { ReadingSessionService } from "../../../src/modules/reading/reading-sess
 describe("ReadingSessionService (unit)", () => {
   const repo = {
     findOpenSessionByUser: vi.fn(),
+    findStaleOpenSessions: vi.fn(),
     create: vi.fn(),
     findById: vi.fn(),
     updateEnd: vi.fn(),
@@ -134,6 +135,58 @@ describe("ReadingSessionService (unit)", () => {
       durationSeconds: 1800,
       xpAwarded: 60,
     });
+  });
+
+  it("startSession() should close the old session without awarding when crediting fails, then still create the new one", async () => {
+    const openSession = {
+      id: "stuck-session",
+      userId: "user-1",
+      contentType: "MANGA",
+      startedAt: new Date("2026-03-18T10:00:00Z"),
+    };
+    repo.findOpenSessionByUser.mockResolvedValue(openSession);
+    repo.closeWithAward.mockRejectedValue(new Error("award failed"));
+    repo.updateEnd.mockResolvedValue({});
+    repo.create.mockResolvedValue({ id: "new-session" });
+
+    const result = await service.startSession("user-1", "MANGA", "manga-1");
+
+    expect(repo.updateEnd).toHaveBeenCalledWith(
+      "stuck-session",
+      new Date(openSession.startedAt.getTime() + 1800 * 1000),
+      1800
+    );
+    expect(repo.create).toHaveBeenCalled();
+    expect(result.id).toBe("new-session");
+  });
+
+  it("closeStaleSessions() should close every stale session and count them", async () => {
+    const now = new Date("2026-03-18T12:00:00Z");
+    repo.findStaleOpenSessions.mockResolvedValue([
+      { id: "s-1", userId: "u-1", contentType: "MANGA", startedAt: new Date("2026-03-18T10:00:00Z") },
+      { id: "s-2", userId: "u-2", contentType: "BOOK", startedAt: new Date("2026-03-18T09:00:00Z") },
+    ]);
+    repo.closeWithAward.mockResolvedValue({});
+
+    const closed = await service.closeStaleSessions(now);
+
+    expect(repo.findStaleOpenSessions).toHaveBeenCalledWith(new Date("2026-03-18T11:30:00Z"));
+    expect(repo.closeWithAward).toHaveBeenCalledTimes(2);
+    expect(closed).toBe(2);
+  });
+
+  it("closeStaleSessions() should keep going when one session cannot be closed", async () => {
+    repo.findStaleOpenSessions.mockResolvedValue([
+      { id: "s-1", userId: "u-1", contentType: "MANGA", startedAt: new Date("2026-03-18T10:00:00Z") },
+      { id: "s-2", userId: "u-2", contentType: "MANGA", startedAt: new Date("2026-03-18T09:00:00Z") },
+    ]);
+    repo.closeWithAward.mockRejectedValueOnce(new Error("award failed")).mockResolvedValue({});
+    repo.updateEnd.mockRejectedValueOnce(new Error("db down"));
+
+    const closed = await service.closeStaleSessions(new Date("2026-03-18T12:00:00Z"));
+
+    expect(repo.closeWithAward).toHaveBeenCalledTimes(2);
+    expect(closed).toBe(1);
   });
 
   it("endSession() should throw when session not found", async () => {
