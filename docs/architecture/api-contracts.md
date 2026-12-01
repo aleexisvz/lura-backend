@@ -96,6 +96,47 @@ No authentication, and excluded from the rate limit. Intended for monitors and h
 
 ---
 
+## Volume Planning (`/ingestion`)
+
+- `POST /ingestion/volume-plan` (Admin) — Plan how a series downloaded chapter by chapter splits into volumes. It does not create or upload anything; the admin reviews the plan and the wizard then creates the volumes with the usual endpoints.
+
+  Request. Send `title` or `mangadex` (a MangaDex URL or id, which wins over the title). `chapters` are the chapter numbers as written in the folder names, at most 5000.
+  ```json
+  { "title": "Isekai Shoukan wa Nidome desu", "mangadex": "https://mangadex.org/title/<uuid>", "chapters": ["41", "42.1", "42.2", "43.1"] }
+  ```
+
+  Response:
+  ```json
+  {
+    "source": "mangadex",
+    "mangadex": { "id": "...", "title": "...", "url": "https://mangadex.org/title/..." },
+    "progress": {
+      "anilist": { "id": 103308, "title": "...", "status": "FINISHED", "volumes": 16, "chapters": 216 },
+      "mangadexVolumesMapped": 14,
+      "mangadexLastMappedChapter": "62"
+    },
+    "volumes": [
+      {
+        "number": 10,
+        "status": "partial",
+        "isLastKnown": false,
+        "missingChapters": ["44", "45", "46"],
+        "chapters": [{ "chapter": "42.1", "assignment": "base" }]
+      }
+    ],
+    "unassignedChapters": [],
+    "warnings": [{ "code": "VOLUME_COUNT_MISMATCH", "severity": "warning", "message": "..." }]
+  }
+  ```
+
+  - `source`: `mangadex` (volumes read from the MangaDex map), `estimated` (even split, only for a finished series with no map) or `none` (no plan; every chapter is unassigned).
+  - `volumes[].status`: `complete`, `missing_extras` (only decimal chapters such as 34.5 are missing), `partial` (a whole chapter is missing) or `estimated`.
+  - `volumes[].chapters[].assignment`: `exact` (the map lists the number), `base` (a sub-chapter such as 42.1 follows its whole chapter 42), `interpolated` (between two chapters of the same volume) or `estimated`.
+  - A plan is a proposal. Chapters beyond the last mapped volume come back in `unassignedChapters`, and the last volume is often `partial` for a series that is still running.
+  - A 400 with `INVALID_PARAMS` means no chapter number could be read, or the MangaDex value is not a URL or id. A MangaDex or AniList outage is not an error: the plan comes back with a warning.
+
+---
+
 ## Books Catalog (`/books`)
 
 - `GET /books` — List books with metadata and cover CDN URLs. Optional `tagIds` filter and `q` search, and optional paging (see Pagination).

@@ -11,6 +11,7 @@
 - Manga: Multi-volume management, cover image uploads, batch page uploads.
 - Books: EPUB uploads, cover image uploads, metadata editing, tag associations.
 - Ingestion: Background directory watcher and automatic chapter mapper.
+- Volume planning: `POST /ingestion/volume-plan` splits a series downloaded by chapters into volumes from the MangaDex map, checked against AniList (see `api-contracts.md`).
 
 ### 3. Media & Storage Delivery
 - Cloudflare R2 integration via `@aws-sdk/client-s3` and `@aws-sdk/lib-storage`.
