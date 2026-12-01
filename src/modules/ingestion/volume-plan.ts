@@ -165,11 +165,14 @@ export function matchChaptersToVolumes(uploadedChapters: string[], volumeMap: Ma
     const list = assigned.get(volumeNumber) ?? [];
     list.push({ chapter, assignment });
     assigned.set(volumeNumber, list);
-    if (satisfies !== undefined) {
-      const set = satisfied.get(volumeNumber) ?? new Set<string>();
-      set.add(satisfies);
-      satisfied.set(volumeNumber, set);
+
+    // A whole chapter the map lists ("20") is covered by its parts ("20.1", "20.2") when the source split it.
+    const covers = [satisfies, isWholeChapter(chapter) ? undefined : baseChapter(chapter)];
+    const set = satisfied.get(volumeNumber) ?? new Set<string>();
+    for (const key of covers) {
+      if (key !== undefined) set.add(key);
     }
+    satisfied.set(volumeNumber, set);
   };
 
   for (const chapter of uploadedChapters) {
