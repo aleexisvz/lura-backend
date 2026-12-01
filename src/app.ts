@@ -6,6 +6,7 @@ import { getFastifyLoggerConfig } from "./config/logger.js";
 import { registerPlugins } from "./config/plugins.js";
 import { authRoutes } from "./modules/auth/auth.routes.js";
 import { bookRoutes } from "./modules/book/book.routes.js";
+import { volumePlanRoutes } from "./modules/ingestion/volume-plan.routes.js";
 import { mangaRoutes } from "./modules/manga/manga.routes.js";
 import { AppError } from "./shared/errors/AppError.js";
 import { startReadingSessionCronJobs } from "./modules/reading/reading-session.cron.js";
@@ -182,6 +183,7 @@ export async function buildApp() {
   await app.register(usersRoutes, { prefix: "/users" });
 
   await app.register(mangaRoutes, { prefix: "/manga" })
+  await app.register(volumePlanRoutes, { prefix: "/ingestion" })
   await app.register(tagsRoutes, { prefix: "/tags" })
 
   const readingSessionTasks = startReadingSessionCronJobs();
