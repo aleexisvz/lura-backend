@@ -7,6 +7,7 @@ const VolumePlanBodySchema = z
     title: z.string().trim().min(1).max(200).optional(),
     mangadex: z.string().trim().min(1).max(300).optional(),
     chapters: z.array(z.string().trim().min(1).max(20)).min(1).max(5000),
+    chapterPages: z.record(z.string().max(20), z.number().int().min(1).max(5000)).optional(),
   })
   .refine((value) => value.title !== undefined || value.mangadex !== undefined, {
     message: "Either title or mangadex is required",
