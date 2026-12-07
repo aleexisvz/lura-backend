@@ -100,9 +100,9 @@ No authentication, and excluded from the rate limit. Intended for monitors and h
 
 - `POST /ingestion/volume-plan` (Admin) — Plan how a series downloaded chapter by chapter splits into volumes. It does not create or upload anything; the admin reviews the plan and the wizard then creates the volumes with the usual endpoints.
 
-  Request. Send `title` or `mangadex` (a MangaDex URL or id, which wins over the title). `chapters` are the chapter numbers as written in the folder names, at most 5000.
+  Request. Send `title` or `mangadex` (a MangaDex URL or id, which wins over the title). `chapters` are the chapter numbers as written in the folder names, at most 5000. `chapterPages` is optional: the page count of each chapter, used to estimate the volumes no source knows about.
   ```json
-  { "title": "Isekai Shoukan wa Nidome desu", "mangadex": "https://mangadex.org/title/<uuid>", "chapters": ["41", "42.1", "42.2", "43.1"] }
+  { "title": "Isekai Shoukan wa Nidome desu", "mangadex": "https://mangadex.org/title/<uuid>", "chapters": ["41", "42.1", "42.2", "43.1"], "chapterPages": { "41": 22, "42.1": 12, "42.2": 11, "43.1": 14 } }
   ```
 
   Response:
@@ -129,7 +129,7 @@ No authentication, and excluded from the rate limit. Intended for monitors and h
   }
   ```
 
-  - `source`: `mangadex` (volumes read from the MangaDex map), `estimated` (even split, only for a finished series with no map) or `none` (no plan; every chapter is unassigned).
+  - `source`: `mangadex` (volumes read from the MangaDex map), `estimated` (no usable map: an even split for a finished series, or groups of about 200 pages when `chapterPages` is sent; with a map, chapters newer than it are also grouped by pages, in `estimated` volumes) or `none` (no plan; every chapter is unassigned).
   - `volumes[].status`: `complete`, `missing_extras` (only decimal chapters such as 34.5 are missing), `partial` (a whole chapter is missing) or `estimated`.
   - `volumes[].chapters[].assignment`: `exact` (the map lists the number), `base` (a sub-chapter such as 42.1 follows its whole chapter 42), `interpolated` (between two chapters of the same volume) or `estimated`.
   - A plan is a proposal. Chapters beyond the last mapped volume come back in `unassignedChapters`, and the last volume is often `partial` for a series that is still running.
