@@ -228,3 +228,46 @@ describe("VolumePlanService", () => {
     expect(plan.warnings.map((w) => w.code)).toContain("MANGADEX_NOT_FOUND");
   });
 });
+
+describe("VolumePlanService page estimate", () => {
+  const pages = (chapters: string[], each: number) => Object.fromEntries(chapters.map((c) => [c, each]));
+  const range = (from: number, to: number) => Array.from({ length: to - from + 1 }, (_, i) => String(from + i));
+
+  it("groups chapters by pages when no source has volumes, keeping sub-chapters together", async () => {
+    const chapters = [...range(1, 9), "9.5", ...range(10, 20)];
+    const { service } = makeService({ anilist: anilistInfo({ status: "RELEASING" }) });
+
+    const plan = await service.buildPlan({ title: "Series", chapters, chapterPages: pages(chapters, 20) });
+
+    expect(plan.source).toBe("estimated");
+    expect(plan.unassignedChapters).toEqual([]);
+    expect(plan.volumes.map((v) => [v.number, v.status])).toEqual([[1, "estimated"], [2, "estimated"]]);
+    expect(plan.volumes.flatMap((v) => v.chapters.map((c) => c.chapter))).toEqual(chapters);
+    expect(plan.volumes[0]?.chapters.map((c) => c.chapter)).toContain("9.5");
+    expect(plan.warnings.map((w) => w.code)).toContain("ESTIMATED");
+  });
+
+  it("estimates only the chapters newer than the map and numbers them after it", async () => {
+    const chapters = range(1, 25);
+    const { service } = makeService({
+      candidates: [manga("abc", "Series")],
+      aggregate: aggregate({ "1": range(1, 5), "2": range(6, 10) }),
+    });
+
+    const plan = await service.buildPlan({ title: "Series", chapters, chapterPages: pages(chapters, 20) });
+
+    expect(plan.source).toBe("mangadex");
+    expect(plan.volumes.map((v) => v.number)).toEqual([1, 2, 3, 4]);
+    expect(plan.volumes[2]?.chapters[0]?.chapter).toBe("11");
+    expect(plan.unassignedChapters).toEqual([]);
+  });
+
+  it("makes no page estimate when a chapter has no page count", async () => {
+    const { service } = makeService({});
+
+    const plan = await service.buildPlan({ title: "Series", chapters: ["1", "2"], chapterPages: { "1": 20 } });
+
+    expect(plan.source).toBe("none");
+    expect(plan.unassignedChapters).toEqual(["1", "2"]);
+  });
+});

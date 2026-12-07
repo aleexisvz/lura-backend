@@ -7,8 +7,11 @@ import { MangaDexClient } from "./mangadex.client.js";
 import {
   buildVolumeMap,
   estimateVolumes,
+  estimateVolumesByPages,
   lastMappedChapter,
+  PAGES_PER_VOLUME,
   matchChaptersToVolumes,
+  normalizeChapterNumber,
   normalizeUploadedChapters,
   type PlannedVolume,
   type VolumeMap,
@@ -21,6 +24,8 @@ export interface VolumePlanInput {
   mangadex?: string | undefined;
   /** Chapter numbers the admin has, as written in the folder names ("42", "43.3"). */
   chapters: string[];
+  /** Pages of each chapter, keyed by chapter number. Used to estimate volumes no source knows about. */
+  chapterPages?: Record<string, number> | undefined;
 }
 
 export type VolumePlanWarningCode =
@@ -42,7 +47,7 @@ export interface VolumePlanWarning {
 }
 
 export interface VolumePlan {
-  /** Where the volumes came from: the MangaDex map, an even split, or nowhere (no plan). */
+  /** Where the volumes came from: the MangaDex map, an estimate, or nowhere (no plan). */
   source: "mangadex" | "estimated" | "none";
   mangadex: { id: string; title: string; url: string } | null;
   progress: {
@@ -158,6 +163,29 @@ export class VolumePlanService {
       });
     }
 
+    // Whatever is still without a volume is grouped by page count. With a map, only the chapters newer
+    // than it are estimated: an older one that the map skips is left for the admin to look at.
+    const mappedUpTo = volumeMap ? lastMappedChapter(volumeMap.volumes) : null;
+    const pending = unassignedChapters.filter(
+      (chapter) => mappedUpTo === null || Number(chapter) > Number(mappedUpTo)
+    );
+    const byPages = estimateVolumesByPages(
+      pending,
+      this.readPageCounts(input.chapterPages),
+      Math.max(0, ...(volumeMap?.volumes.keys() ?? [])) + 1
+    );
+    if (byPages.length > 0) {
+      const estimated = new Set(pending);
+      volumes = [...volumes, ...byPages];
+      unassignedChapters = unassignedChapters.filter((chapter) => !estimated.has(chapter));
+      if (source === "none") source = "estimated";
+      warnings.push({
+        code: "ESTIMATED",
+        severity: "warning",
+        message: `Reparto aproximado: ${pending.length} capítulos sin datos de volumen agrupados en ${byPages.length} tomos de unas ${PAGES_PER_VOLUME} páginas. Revísalo antes de publicar.`,
+      });
+    }
+
     this.addMapWarnings(warnings, { source, volumeMap, volumes, unassignedChapters, anilist });
 
     return {
@@ -174,6 +202,16 @@ export class VolumePlanService {
       unassignedChapters,
       warnings,
     };
+  }
+
+  /** Keys the page counts like the chapter list, so "043" and "43" are the same chapter. */
+  private readPageCounts(chapterPages: Record<string, number> = {}): Map<string, number> {
+    const counts = new Map<string, number>();
+    for (const [chapter, pages] of Object.entries(chapterPages)) {
+      const normalized = normalizeChapterNumber(chapter);
+      if (normalized !== null) counts.set(normalized, pages);
+    }
+    return counts;
   }
 
   private addMapWarnings(

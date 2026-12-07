@@ -252,6 +252,67 @@ export function estimateVolumes(uploadedChapters: string[], totalVolumes: number
   return volumes;
 }
 
+/** A printed volume usually holds 170 to 220 pages. */
+export const PAGES_PER_VOLUME = 200;
+
+/**
+ * Groups consecutive chapters into volumes of about PAGES_PER_VOLUME pages, for chapters that no source
+ * places in a volume. The pages are spread evenly, so the last volume is not left with a tiny remainder,
+ * and sub-chapters (42.5) stay with their whole chapter. Returns nothing unless every chapter has a page
+ * count.
+ */
+export function estimateVolumesByPages(
+  chapters: string[],
+  pageCounts: ReadonlyMap<string, number>,
+  firstNumber = 1
+): PlannedVolume[] {
+  if (chapters.length === 0 || chapters.some((chapter) => !pageCounts.get(chapter))) return [];
+
+  const groups: { chapters: string[]; pages: number }[] = [];
+  for (const chapter of chapters) {
+    const pages = pageCounts.get(chapter) ?? 0;
+    const previous = groups[groups.length - 1];
+    if (previous && baseChapter(previous.chapters[0] ?? "") === baseChapter(chapter)) {
+      previous.chapters.push(chapter);
+      previous.pages += pages;
+    } else {
+      groups.push({ chapters: [chapter], pages });
+    }
+  }
+
+  const totalPages = groups.reduce((sum, group) => sum + group.pages, 0);
+  const volumeCount = Math.min(groups.length, Math.max(1, Math.round(totalPages / PAGES_PER_VOLUME)));
+
+  const volumes: PlannedVolume[] = [];
+  let next = 0;
+  let usedPages = 0;
+
+  for (let index = 1; index <= volumeCount; index += 1) {
+    const target = (totalPages * index) / volumeCount;
+    const volumesLeft = volumeCount - index;
+    const own: string[] = [];
+
+    while (next < groups.length - volumesLeft) {
+      const group = groups[next]!;
+      const overshoots = Math.abs(usedPages + group.pages - target) > Math.abs(usedPages - target);
+      if (own.length > 0 && volumesLeft > 0 && overshoots) break;
+      own.push(...group.chapters);
+      usedPages += group.pages;
+      next += 1;
+    }
+
+    volumes.push({
+      number: firstNumber + index - 1,
+      chapters: own.map((chapter) => ({ chapter, assignment: "estimated" as const })),
+      missingChapters: [],
+      status: "estimated",
+      isLastKnown: volumesLeft === 0,
+    });
+  }
+
+  return volumes;
+}
+
 /** The highest chapter number the map lists, used to tell how far the series is known to go. */
 export function lastMappedChapter(volumeMap: Map<number, string[]>): string | null {
   let last: string | null = null;
