@@ -6,6 +6,7 @@ import { CloudStorageService } from "../../infrastructure/storage/CloudStorageSe
 import { BookRepository, type BookListFilter } from "./book.repository.js";
 import type { CreateBookDTO, PublicBookDTO, UpdateBookDTO } from "./book.types.js";
 import { TagsRepository } from "../tags/tags.repository.js";
+import { newCoverFileName, removeReplacedCover } from "../../shared/utils/cover-file.js";
 import { splitPage, type PageRequest } from "../../shared/http/pagination.js";
 import {
   EPUB_HEAD_BYTES,
@@ -184,7 +185,7 @@ export class BookService {
     }
 
     const file = await this.getRequiredFile(req);
-    // Validate before removing the current cover, so a bad upload keeps the old one.
+    // Validate before saving, so a bad upload keeps the current cover.
     const { head, stream } = await peekStream(file.file, IMAGE_HEAD_BYTES);
     const kind = detectImageKind(head);
     if (!kind) {
@@ -192,13 +193,11 @@ export class BookService {
     }
 
     const extension = IMAGE_EXTENSION[kind];
-    const coverDir = this.storage.resolveBookCoverDir(bookId);
-    const absolutePath = this.storage.resolveBookCoverPath(bookId, extension);
-    const relativePath = path.posix.join("books", bookId, "cover", `cover${extension}`);
+    const coverKey = this.storage.resolveBookCoverPath(bookId, newCoverFileName(extension));
 
-    await this.storage.removeFilesByPrefix(coverDir, "cover.");
-    await this.storage.saveStream(stream, absolutePath, IMAGE_CONTENT_TYPE[kind]);
-    await this.repo.updateBookCoverPath(bookId, relativePath);
+    await this.storage.saveStream(stream, coverKey, IMAGE_CONTENT_TYPE[kind]);
+    await this.repo.updateBookCoverPath(bookId, coverKey);
+    await removeReplacedCover(this.storage, book.coverPath, coverKey);
 
     return { uploaded: true };
   }

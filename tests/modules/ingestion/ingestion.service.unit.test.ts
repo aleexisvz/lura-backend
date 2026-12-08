@@ -43,6 +43,7 @@ describe("IngestionService (unit)", () => {
       resolveVolumeCoverPath: vi.fn().mockReturnValue("manga/1/volume/1/cover.webp"),
       resolveMangaPagePath: vi.fn().mockReturnValue("manga/1/volume/1/pages/001.webp"),
       saveStream: vi.fn().mockResolvedValue(undefined),
+      removeFilesByPrefix: vi.fn().mockResolvedValue(undefined),
     };
 
     service = new IngestionService(
@@ -178,6 +179,23 @@ describe("IngestionService (unit)", () => {
         "v1",
         expect.objectContaining({ status: "READY", version: 2 })
       );
+    });
+
+    it("keeps the current cover when the new thumbnail cannot be stored", async () => {
+      repoMock.findVolumeByMangaAndNumber.mockResolvedValue({
+        id: "v1",
+        pagesCount: 3,
+        version: 1,
+        coverPath: "manga/m1/volumes/v1/cover/cover.webp",
+      });
+      storageMock.saveStream.mockImplementation(async (_stream: unknown, key: string) => {
+        if (key === storageMock.resolveVolumeCoverPath()) throw new Error("R2 is down");
+      });
+
+      await service.processVolume("m1", volPlan, "ext", undefined, { force: true });
+
+      expect(repoMock.updateVolume.mock.calls[0][1]).not.toHaveProperty("coverPath");
+      expect(storageMock.removeFilesByPrefix).not.toHaveBeenCalled();
     });
 
     it("keeps the first version for a volume that had no pages yet", async () => {

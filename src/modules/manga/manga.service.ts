@@ -1,6 +1,5 @@
 import type { TagScope } from "@prisma/client";
 import type { FastifyReply, FastifyRequest } from "fastify";
-import path from "node:path";
 import { Readable } from "node:stream";
 import { randomUUID } from "node:crypto";
 import sharp from "sharp";
@@ -12,6 +11,7 @@ import { notFound, conflict, badRequest } from "../../shared/errors/error-factor
 import { getImageContentType } from "../../shared/utils/get-image-content-type.js";
 import { detectImageKind } from "../../shared/utils/file-signature.js";
 import { toVolumeCoverThumbnail } from "../../shared/utils/volume-cover.js";
+import { newCoverFileName, removeReplacedCover } from "../../shared/utils/cover-file.js";
 import { TagsRepository } from "../tags/tags.repository.js";
 import { logger } from "../../config/logger.js";
 
@@ -310,16 +310,16 @@ export class MangaService {
     if (!detectImageKind(original)) {
       throw badRequest("INVALID_PARAMS", "Invalid image file");
     }
-    const absolutePath = this.storage.resolveMangaCoverPath(mangaId, ".webp");
-    const relativePath = path.posix.join("manga", mangaId, "cover", "cover.webp");
+    const coverKey = this.storage.resolveMangaCoverPath(mangaId, newCoverFileName(".webp"));
 
     const webpBuffer = await sharp(original)
       .resize({ width: 600, withoutEnlargement: true })
       .webp({ quality: 75, effort: 6 })
       .toBuffer();
 
-    await this.storage.saveStream(Readable.from(webpBuffer), absolutePath);
-    await this.repo.updateMangaCoverPath(mangaId, relativePath);
+    await this.storage.saveStream(Readable.from(webpBuffer), coverKey);
+    await this.repo.updateMangaCoverPath(mangaId, coverKey);
+    await removeReplacedCover(this.storage, manga.coverPath, coverKey);
 
     return { uploaded: true };
   }
@@ -335,20 +335,13 @@ export class MangaService {
     if (!detectImageKind(original)) {
       throw badRequest("INVALID_PARAMS", "Invalid image file");
     }
-    const absolutePath = this.storage.resolveVolumeCoverPath(mangaId, volumeId, ".webp");
-    const relativePath = path.posix.join(
-      "manga",
-      mangaId,
-      "volumes",
-      volumeId,
-      "cover",
-      "cover.webp"
-    );
+    const coverKey = this.storage.resolveVolumeCoverPath(mangaId, volumeId, newCoverFileName(".webp"));
 
     const webpBuffer = await toVolumeCoverThumbnail(original);
 
-    await this.storage.saveStream(Readable.from(webpBuffer), absolutePath);
-    await this.repo.updateVolumeCoverPath(volumeId, relativePath);
+    await this.storage.saveStream(Readable.from(webpBuffer), coverKey);
+    await this.repo.updateVolumeCoverPath(volumeId, coverKey);
+    await removeReplacedCover(this.storage, volume.coverPath, coverKey);
 
     return { uploaded: true };
   }
