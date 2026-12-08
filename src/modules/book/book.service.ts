@@ -6,7 +6,7 @@ import { CloudStorageService } from "../../infrastructure/storage/CloudStorageSe
 import { BookRepository, type BookListFilter } from "./book.repository.js";
 import type { CreateBookDTO, PublicBookDTO, UpdateBookDTO } from "./book.types.js";
 import { TagsRepository } from "../tags/tags.repository.js";
-import { newCoverFileName, removeReplacedCover } from "../../shared/utils/cover-file.js";
+import { newImageFileName, removeReplacedImage } from "../../shared/utils/image-file.js";
 import { splitPage, type PageRequest } from "../../shared/http/pagination.js";
 import {
   EPUB_HEAD_BYTES,
@@ -193,11 +193,11 @@ export class BookService {
     }
 
     const extension = IMAGE_EXTENSION[kind];
-    const coverKey = this.storage.resolveBookCoverPath(bookId, newCoverFileName(extension));
+    const coverKey = this.storage.resolveBookCoverPath(bookId, newImageFileName("cover", extension));
 
     await this.storage.saveStream(stream, coverKey, IMAGE_CONTENT_TYPE[kind]);
     await this.repo.updateBookCoverPath(bookId, coverKey);
-    await removeReplacedCover(this.storage, book.coverPath, coverKey);
+    await removeReplacedImage(this.storage, book.coverPath, coverKey);
 
     return { uploaded: true };
   }

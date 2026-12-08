@@ -8,7 +8,7 @@ import { ChapterMapper } from "./chapter-mapper.js";
 import type { MangaPlan, VolumePlan } from "./ingestion.types.js";
 import { AppError } from "../../shared/errors/AppError.js";
 import { toVolumeCoverThumbnail } from "../../shared/utils/volume-cover.js";
-import { newCoverFileName, removeReplacedCover } from "../../shared/utils/cover-file.js";
+import { newImageFileName, removeReplacedImage } from "../../shared/utils/image-file.js";
 
 export class IngestionService {
   constructor(
@@ -136,7 +136,7 @@ export class IngestionService {
           .webp({ quality: 75, effort: 4 })
           .toBuffer();
 
-        const coverKey = this.storage.resolveMangaCoverPath(manga.id, newCoverFileName(".webp"));
+        const coverKey = this.storage.resolveMangaCoverPath(manga.id, newImageFileName("cover", ".webp"));
 
         await this.storage.saveStream(Readable.from(webpCover), coverKey);
         await this.repo.updateMangaCover(manga.id, coverKey);
@@ -291,7 +291,7 @@ export class IngestionService {
     let volumeCoverKey: string | undefined = undefined;
     if (firstPageBuffer) {
       try {
-        const coverKey = this.storage.resolveVolumeCoverPath(mangaId, volume.id, newCoverFileName(".webp"));
+        const coverKey = this.storage.resolveVolumeCoverPath(mangaId, volume.id, newImageFileName("cover", ".webp"));
         const coverBuffer = await toVolumeCoverThumbnail(firstPageBuffer);
         await this.storage.saveStream(Readable.from(coverBuffer), coverKey);
         // Only point the volume at the new cover once it is stored.
@@ -313,7 +313,7 @@ export class IngestionService {
       ...(volumeCoverKey ? { coverPath: volumeCoverKey } : {}),
     });
     if (volumeCoverKey) {
-      await removeReplacedCover(this.storage, volume.coverPath, volumeCoverKey);
+      await removeReplacedImage(this.storage, volume.coverPath, volumeCoverKey);
     }
 
     logger.info(`[Ingestor] Tomo ${volPlan.volumeNumber} completado (${dbPages.length} páginas subidas).`);
