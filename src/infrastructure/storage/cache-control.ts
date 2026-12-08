@@ -19,8 +19,9 @@ const COVER_KEYS = [
 ];
 
 /**
- * Returns the Cache-Control value for a storage key, or undefined when the key gets none: EPUB files and
- * profile pictures are replaced under the same URL and people expect to see the change at once.
+ * Returns the Cache-Control value for a storage key, or undefined when the key gets none: EPUB files are
+ * replaced under the same URL and the change has to show at once, and profile pictures are left to the
+ * default.
  */
 export function cacheControlForKey(key: string): string | undefined {
   const normalized = key.replace(/\\/g, "/").replace(/^\/+/, "");
