@@ -7,7 +7,8 @@
 // changes its content and can be kept for a year.
 export const PAGE_CACHE_CONTROL = "public, max-age=31536000, immutable";
 
-// Covers keep the same URL when they are replaced, so they are only kept for a day.
+// Covers get a new file name on every upload. They are kept for a day rather than for good because the
+// thumbnail backfill still rewrites volume covers under their current key.
 export const COVER_CACHE_CONTROL = "public, max-age=86400";
 
 const PAGE_KEY = /^manga\/[^/]+\/volumes\/[^/]+\/pages\//;

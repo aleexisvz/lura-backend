@@ -74,15 +74,17 @@ All binary assets (manga page images, covers, avatars, and EPUB files) are manag
 
 1. **Object Key Hierarchy**:
    - Manga pages: `manga/{mangaId}/volumes/{volumeId}/pages/{filename}`
-   - Manga covers: `manga/{mangaId}/cover/cover.{ext}`
-   - Volume covers: `manga/{mangaId}/volumes/{volumeId}/cover/cover.{ext}`
+   - Manga covers: `manga/{mangaId}/cover/cover-{timestamp}.{ext}`
+   - Volume covers: `manga/{mangaId}/volumes/{volumeId}/cover/cover-{timestamp}.{ext}`
    - Book EPUB files: `books/{bookId}/book.epub`
-   - Book covers: `books/{bookId}/cover/cover.{ext}`
+   - Book covers: `books/{bookId}/cover/cover-{timestamp}.{ext}`
    - User avatars: `users/{userId}/profile/avatar.{ext}`
 
    Image sizes: manga pages are WebP up to 1000px wide, manga covers WebP up to 600px, and volume covers WebP thumbnails up to 450px (`VOLUME_COVER_WIDTH` in `src/shared/utils/volume-cover.ts`). Ingestion and the manual volume cover upload share that helper. A volume list shows every volume cover at once, so a page-sized cover there costs a lot of decoding on phones.
 
    To shrink covers that were stored at full size, run `pnpm run images:volume-covers:thumbnails`. It is a dry run unless `--apply` is passed, writes to the same key (no database change) and is safe to run again.
+
+   **Replacing a cover.** Every cover upload gets a new file name (`newCoverFileName` in `src/shared/utils/cover-file.ts`), so the public URL changes and neither browsers nor the CDN keep showing the previous image. The old file is deleted after the database points to the new one; a failed delete is logged and leaves an unused file behind.
 
    **Browser caching.** `CloudStorageService.saveStream` sends a `Cache-Control` header chosen from the key (`cacheControlForKey` in `src/infrastructure/storage/cache-control.ts`): manga pages get `public, max-age=31536000, immutable`, and manga, volume and book covers get `public, max-age=86400`. EPUB files and user avatars get none, because they are replaced under the same URL and the change has to show at once. Page URLs can be immutable because they carry `?v=<volume.version>` (see `listVolumePages`), so **whoever replaces the pages of a volume must bump `Volume.version`**: the manual page upload (`uploadPages`) and `IngestionService.processVolume` do it when the volume already had pages. A new write path that overwrites page files without a new version would leave browsers showing the old pages for up to a year.
 
