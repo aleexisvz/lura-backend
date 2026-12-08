@@ -245,24 +245,24 @@ export class CloudStorageService {
     return `manga/${mangaId}/cover`;
   }
 
-  resolveMangaCoverPath(mangaId: string, extension: string) {
-    return `${this.resolveMangaCoverDir(mangaId)}/cover${extension}`;
+  resolveMangaCoverPath(mangaId: string, fileName: string) {
+    return `${this.resolveMangaCoverDir(mangaId)}/${fileName}`;
   }
 
   resolveVolumeCoverDir(mangaId: string, volumeId: string) {
     return `manga/${mangaId}/volumes/${volumeId}/cover`;
   }
 
-  resolveVolumeCoverPath(mangaId: string, volumeId: string, extension: string) {
-    return `${this.resolveVolumeCoverDir(mangaId, volumeId)}/cover${extension}`;
+  resolveVolumeCoverPath(mangaId: string, volumeId: string, fileName: string) {
+    return `${this.resolveVolumeCoverDir(mangaId, volumeId)}/${fileName}`;
   }
 
   resolveBookCoverDir(bookId: string) {
     return `books/${bookId}/cover`;
   }
 
-  resolveBookCoverPath(bookId: string, extension: string) {
-    return `${this.resolveBookCoverDir(bookId)}/cover${extension}`;
+  resolveBookCoverPath(bookId: string, fileName: string) {
+    return `${this.resolveBookCoverDir(bookId)}/${fileName}`;
   }
 
   resolveUserProfileImageDir(userId: string) {

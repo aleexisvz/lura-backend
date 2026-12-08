@@ -1,5 +1,4 @@
 import { Readable } from "node:stream";
-import path from "node:path";
 import sharp from "sharp";
 import { logger } from "../../config/logger.js";
 import { MangaDexClient } from "./mangadex.client.js";
@@ -9,6 +8,7 @@ import { ChapterMapper } from "./chapter-mapper.js";
 import type { MangaPlan, VolumePlan } from "./ingestion.types.js";
 import { AppError } from "../../shared/errors/AppError.js";
 import { toVolumeCoverThumbnail } from "../../shared/utils/volume-cover.js";
+import { newCoverFileName, removeReplacedCover } from "../../shared/utils/cover-file.js";
 
 export class IngestionService {
   constructor(
@@ -136,12 +136,11 @@ export class IngestionService {
           .webp({ quality: 75, effort: 4 })
           .toBuffer();
 
-        const destCover = this.storage.resolveMangaCoverPath(manga.id, ".webp");
-        const relativeCover = path.posix.join("manga", manga.id, "cover", "cover.webp");
+        const coverKey = this.storage.resolveMangaCoverPath(manga.id, newCoverFileName(".webp"));
 
-        await this.storage.saveStream(Readable.from(webpCover), destCover);
-        await this.repo.updateMangaCover(manga.id, relativeCover);
-        logger.info(`[Ingestor] Portada subida a R2: ${relativeCover}`);
+        await this.storage.saveStream(Readable.from(webpCover), coverKey);
+        await this.repo.updateMangaCover(manga.id, coverKey);
+        logger.info(`[Ingestor] Portada subida a R2: ${coverKey}`);
       } catch (err) {
         logger.warn(`[Ingestor] No se pudo procesar la portada: ${(err as Error).message}`);
       }
@@ -289,13 +288,14 @@ export class IngestionService {
 
     // 4. If volume has no cover, use a thumbnail of the first page. The full page is 1000px wide and
     // every card in the volume list would otherwise decode it for a ~170px slot.
-    let volumeCoverRelative: string | undefined = undefined;
+    let volumeCoverKey: string | undefined = undefined;
     if (firstPageBuffer) {
       try {
-        const volCoverDest = this.storage.resolveVolumeCoverPath(mangaId, volume.id, ".webp");
-        volumeCoverRelative = path.posix.join("manga", mangaId, "volumes", volume.id, "cover", "cover.webp");
+        const coverKey = this.storage.resolveVolumeCoverPath(mangaId, volume.id, newCoverFileName(".webp"));
         const coverBuffer = await toVolumeCoverThumbnail(firstPageBuffer);
-        await this.storage.saveStream(Readable.from(coverBuffer), volCoverDest);
+        await this.storage.saveStream(Readable.from(coverBuffer), coverKey);
+        // Only point the volume at the new cover once it is stored.
+        volumeCoverKey = coverKey;
       } catch (err) {
         logger.warn(`[Ingestor] No se pudo guardar portada de tomo: ${(err as Error).message}`);
       }
@@ -310,8 +310,11 @@ export class IngestionService {
       language: volPlan.language,
       isFallback: volPlan.isFallback,
       ...(replacingPages ? { version: (volume.version || 1) + 1 } : {}),
-      ...(volumeCoverRelative ? { coverPath: volumeCoverRelative } : {}),
+      ...(volumeCoverKey ? { coverPath: volumeCoverKey } : {}),
     });
+    if (volumeCoverKey) {
+      await removeReplacedCover(this.storage, volume.coverPath, volumeCoverKey);
+    }
 
     logger.info(`[Ingestor] Tomo ${volPlan.volumeNumber} completado (${dbPages.length} páginas subidas).`);
   }

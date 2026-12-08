@@ -26,6 +26,8 @@ describe("BookService (unit)", () => {
 
   const storage = {
     resolveBookEpubPath: vi.fn(),
+    resolveBookCoverPath: vi.fn((bookId: string, fileName: string) => `books/${bookId}/cover/${fileName}`),
+    removeFilesByPrefix: vi.fn(),
     saveStream: vi.fn(),
     getPublicUrl: vi.fn((p) => `https://cdn.example.com/${p}`),
     createReadStream: vi.fn(),
@@ -202,6 +204,22 @@ describe("BookService (unit)", () => {
     });
     expect(storage.saveStream).not.toHaveBeenCalled();
     expect(repo.updateBookEpubPath).not.toHaveBeenCalled();
+  });
+
+  it("uploadBookCover() saves under a new key and deletes the old cover afterwards", async () => {
+    repo.findBookById.mockResolvedValue({ id: "b-1", coverPath: "books/b-1/cover/cover.jpg" });
+    const png = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0, 0, 0, 0, 0]);
+    const req = { file: vi.fn().mockResolvedValue({ file: Readable.from(png) }) };
+
+    await service.uploadBookCover(req as any, "b-1");
+
+    const key = repo.updateBookCoverPath.mock.calls[0]![1];
+    expect(key).toMatch(/^books\/b-1\/cover\/cover-\d+\.png$/);
+    expect(storage.saveStream).toHaveBeenCalledWith(expect.anything(), key, "image/png");
+    expect(storage.removeFilesByPrefix).toHaveBeenCalledWith("books/b-1/cover", "cover.jpg");
+    expect(repo.updateBookCoverPath.mock.invocationCallOrder[0]!).toBeLessThan(
+      storage.removeFilesByPrefix.mock.invocationCallOrder[0]!
+    );
   });
 
   it("getBookFile() should return buffer and cache it", async () => {
