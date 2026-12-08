@@ -1,4 +1,3 @@
-import path from "node:path";
 import type { FastifyReply, FastifyRequest } from "fastify";
 import { CloudStorageService } from "../../infrastructure/storage/CloudStorageService.js";
 import { badRequest, conflict, notFound } from "../../shared/errors/error-factory.js";
@@ -10,6 +9,7 @@ import {
   detectImageKind,
   peekStream,
 } from "../../shared/utils/file-signature.js";
+import { newImageFileName, removeReplacedImage } from "../../shared/utils/image-file.js";
 import { buildReadingLevelSnapshot } from "../reading/reading-xp.js";
 import { MangaProgressRepository } from "../reading/manga-progress.repository.js";
 import { MangaProgressService } from "../reading/manga-progress.service.js";
@@ -67,7 +67,7 @@ export class UsersService {
     }
 
     const file = await this.getRequiredImageFile(req);
-    // Validate before removing the current avatar, so a bad upload keeps the old one.
+    // Validate before saving, so a bad upload keeps the current avatar.
     const { head, stream } = await peekStream(file.file, IMAGE_HEAD_BYTES);
     const kind = detectImageKind(head);
     if (!kind) {
@@ -75,13 +75,11 @@ export class UsersService {
     }
 
     const extension = IMAGE_EXTENSION[kind];
-    const imageDir = this.storage.resolveUserProfileImageDir(userId);
-    const absolutePath = this.storage.resolveUserProfileImagePath(userId, extension);
-    const relativePath = path.posix.join("users", userId, "profile", `avatar${extension}`);
+    const imageKey = this.storage.resolveUserProfileImagePath(userId, newImageFileName("avatar", extension));
 
-    await this.storage.removeFilesByPrefix(imageDir, "avatar.");
-    await this.storage.saveStream(stream, absolutePath, IMAGE_CONTENT_TYPE[kind]);
-    const updated = await this.repo.updateProfileImagePath(userId, relativePath);
+    await this.storage.saveStream(stream, imageKey, IMAGE_CONTENT_TYPE[kind]);
+    const updated = await this.repo.updateProfileImagePath(userId, imageKey);
+    await removeReplacedImage(this.storage, user.profileImagePath, imageKey);
 
     return {
       uploaded: true,

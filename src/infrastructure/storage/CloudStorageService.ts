@@ -269,8 +269,8 @@ export class CloudStorageService {
     return `users/${userId}/profile`;
   }
 
-  resolveUserProfileImagePath(userId: string, extension: string) {
-    return `${this.resolveUserProfileImageDir(userId)}/avatar${extension}`;
+  resolveUserProfileImagePath(userId: string, fileName: string) {
+    return `${this.resolveUserProfileImageDir(userId)}/${fileName}`;
   }
 
 }
