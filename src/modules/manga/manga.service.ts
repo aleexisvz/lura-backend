@@ -11,7 +11,7 @@ import { notFound, conflict, badRequest } from "../../shared/errors/error-factor
 import { getImageContentType } from "../../shared/utils/get-image-content-type.js";
 import { detectImageKind } from "../../shared/utils/file-signature.js";
 import { toVolumeCoverThumbnail } from "../../shared/utils/volume-cover.js";
-import { newCoverFileName, removeReplacedCover } from "../../shared/utils/cover-file.js";
+import { newImageFileName, removeReplacedImage } from "../../shared/utils/image-file.js";
 import { TagsRepository } from "../tags/tags.repository.js";
 import { logger } from "../../config/logger.js";
 
@@ -310,7 +310,7 @@ export class MangaService {
     if (!detectImageKind(original)) {
       throw badRequest("INVALID_PARAMS", "Invalid image file");
     }
-    const coverKey = this.storage.resolveMangaCoverPath(mangaId, newCoverFileName(".webp"));
+    const coverKey = this.storage.resolveMangaCoverPath(mangaId, newImageFileName("cover", ".webp"));
 
     const webpBuffer = await sharp(original)
       .resize({ width: 600, withoutEnlargement: true })
@@ -319,7 +319,7 @@ export class MangaService {
 
     await this.storage.saveStream(Readable.from(webpBuffer), coverKey);
     await this.repo.updateMangaCoverPath(mangaId, coverKey);
-    await removeReplacedCover(this.storage, manga.coverPath, coverKey);
+    await removeReplacedImage(this.storage, manga.coverPath, coverKey);
 
     return { uploaded: true };
   }
@@ -335,13 +335,13 @@ export class MangaService {
     if (!detectImageKind(original)) {
       throw badRequest("INVALID_PARAMS", "Invalid image file");
     }
-    const coverKey = this.storage.resolveVolumeCoverPath(mangaId, volumeId, newCoverFileName(".webp"));
+    const coverKey = this.storage.resolveVolumeCoverPath(mangaId, volumeId, newImageFileName("cover", ".webp"));
 
     const webpBuffer = await toVolumeCoverThumbnail(original);
 
     await this.storage.saveStream(Readable.from(webpBuffer), coverKey);
     await this.repo.updateVolumeCoverPath(volumeId, coverKey);
-    await removeReplacedCover(this.storage, volume.coverPath, coverKey);
+    await removeReplacedImage(this.storage, volume.coverPath, coverKey);
 
     return { uploaded: true };
   }
