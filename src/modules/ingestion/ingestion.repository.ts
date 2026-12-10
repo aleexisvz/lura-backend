@@ -1,5 +1,6 @@
 import { prisma } from "../../infrastructure/database/prisma.js";
 import { deleteMangaAndReverseStats } from "../manga/manga-deletion.js";
+import { normalizeTagName, slugifyTag } from "../../shared/utils/tags.js";
 import type { ContentLanguage, IngestionStatus, MangaStatus, VolumeStatus } from "@prisma/client";
 
 export class IngestionRepository {
@@ -303,9 +304,9 @@ export class IngestionRepository {
     const tagIds: string[] = [];
 
     for (const rawName of tagNames) {
-      const name = rawName.trim();
+      const name = normalizeTagName(rawName);
       if (!name) continue;
-      const slug = name.toLowerCase().replace(/\s+/g, "-");
+      const slug = slugifyTag(name);
 
       const tag = await prisma.tag.upsert({
         where: {
