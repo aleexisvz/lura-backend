@@ -3,6 +3,7 @@
 ## Content Model & Ownership
 
 - **Global Entities**: Manga, Volume, Page, Book, and Tag entities are global and shared across all platform users.
+- **Tag Names**: Always stored in lowercase with single spaces, whether an admin creates the tag or ingestion imports it from MangaDex.
 - **Admin Managed**: Only users with the `ADMIN` role can create, update, delete, or upload media (pages, EPUBs, covers). Regular users do not own content records.
 - **User Ownership**: Users own their reading progress (`MangaProgress`, book progress), reading sessions, reading statistics, user profile customization, and custom collections.
 
