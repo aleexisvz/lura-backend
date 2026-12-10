@@ -143,7 +143,7 @@ describe("IngestionService (unit)", () => {
   describe("processVolume page versions", () => {
     const volPlan = {
       volumeNumber: 1,
-      volumeTitle: "Tomo 1",
+      volumeTitle: "Volume 1",
       language: "ES",
       isFallback: false,
       chapters: [{ id: "ch-1", chapterNumber: "1" }],
