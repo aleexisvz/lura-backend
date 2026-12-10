@@ -214,4 +214,4 @@ No authentication, and excluded from the rate limit. Intended for monitors and h
 ## Tags Taxonomy (`/tags`)
 
 - `GET /tags?scope=MANGA|BOOK` — List available tags filtered by content scope.
-- `POST /tags` (Admin) — Create a new tag (`name`, `slug`, `scope`).
+- `POST /tags` (Admin) — Create a new tag (`name`, `scope`). The name is stored in lowercase with single spaces and the slug is derived from it; a name that differs only in case or spacing returns `TAG_ALREADY_EXISTS`.
