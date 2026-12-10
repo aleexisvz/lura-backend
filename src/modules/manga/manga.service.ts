@@ -192,7 +192,7 @@ export class MangaService {
     const created = await this.repo.createVolume({
       mangaId,
       number,
-      ...(title && { title }),
+      title: title || `Volume ${number}`,
     });
 
     return this.toPublicVolume(created);

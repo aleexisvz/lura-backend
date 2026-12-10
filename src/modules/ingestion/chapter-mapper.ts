@@ -90,7 +90,7 @@ export class ChapterMapper {
 
           rawVolumePlans.push({
             volumeNumber: volNum,
-            volumeTitle: `Tomo ${volNum}`,
+            volumeTitle: `Volume ${volNum}`,
             language: "ES",
             isFallback: false,
             chapters,
@@ -115,7 +115,7 @@ export class ChapterMapper {
             for (const c of enChapters) coveredChapters.add(c.chapterNumber);
             rawVolumePlans.push({
               volumeNumber: volNum,
-              volumeTitle: `Tomo ${volNum}`,
+              volumeTitle: `Volume ${volNum}`,
               language: "EN",
               isFallback: true,
               chapters: enChapters,
@@ -141,7 +141,7 @@ export class ChapterMapper {
               for (const c of partialEsChapters) coveredChapters.add(c.chapterNumber);
               rawVolumePlans.push({
                 volumeNumber: volNum,
-                volumeTitle: `Tomo ${volNum}`,
+                volumeTitle: `Volume ${volNum}`,
                 language: "ES",
                 isFallback: false,
                 chapters: partialEsChapters,
@@ -204,7 +204,7 @@ export class ChapterMapper {
 
             rawVolumePlans.push({
               volumeNumber: nextVolNum,
-              volumeTitle: `Tomo ${nextVolNum}`,
+              volumeTitle: `Volume ${nextVolNum}`,
               language: "ES",
               isFallback: false,
               chapters,
@@ -227,7 +227,7 @@ export class ChapterMapper {
             if (enChapters.length > 0) {
               rawVolumePlans.push({
                 volumeNumber: nextVolNum,
-                volumeTitle: `Tomo ${nextVolNum}`,
+                volumeTitle: `Volume ${nextVolNum}`,
                 language: "EN",
                 isFallback: true,
                 chapters: enChapters,
@@ -250,7 +250,7 @@ export class ChapterMapper {
               if (partialEs.length > 0) {
                 rawVolumePlans.push({
                   volumeNumber: nextVolNum,
-                  volumeTitle: `Tomo ${nextVolNum}`,
+                  volumeTitle: `Volume ${nextVolNum}`,
                   language: "ES",
                   isFallback: false,
                   chapters: partialEs,
