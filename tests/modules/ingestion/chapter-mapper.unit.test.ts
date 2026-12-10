@@ -278,4 +278,18 @@ describe("ChapterMapper (unit)", () => {
     expect(plan.volumes[0]!.volumeNumber).toBe(1);
     expect(plan.volumes[0]!.chapters).toHaveLength(3);
   });
+
+  it("should keep MangaDex's English tag names in lowercase, with shounen as shōnen", () => {
+    const mangaData = createMockMangaData();
+    mangaData.attributes.publicationDemographic = "shounen";
+    mangaData.attributes.tags = ["Comedy", "School Life"].map((en) => ({
+      id: en,
+      type: "tag",
+      attributes: { name: { en }, group: "genre" },
+    }));
+
+    const plan = ChapterMapper.buildMangaPlan(mangaData, { result: "ok", volumes: {} }, []);
+
+    expect(plan.tags).toEqual(["shōnen", "comedy", "school life"]);
+  });
 });

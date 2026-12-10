@@ -7,6 +7,12 @@ import type {
   MangaPlan,
   DryRunSummary,
 } from "./ingestion.types.js";
+import { normalizeTagName } from "../../shared/utils/tags.js";
+
+// MangaDex spellings that differ from the tag names used in the catalog.
+const TAG_ALIASES: Record<string, string> = {
+  shounen: "shōnen",
+};
 
 export class ChapterMapper {
   /**
@@ -320,20 +326,20 @@ export class ChapterMapper {
       ? demoRaw.charAt(0).toUpperCase() + demoRaw.slice(1)
       : null;
 
-    // Tags & Genres extraction
+    // Tags & Genres extraction: MangaDex's English names, never translated
     const tagSet = new Set<string>();
+    const addTag = (rawName: string) => {
+      const name = normalizeTagName(rawName);
+      if (name) tagSet.add(TAG_ALIASES[name] ?? name);
+    };
+
     if (demographic) {
-      tagSet.add(demographic);
+      addTag(demographic);
     }
 
     if (attrs.tags && Array.isArray(attrs.tags)) {
       for (const t of attrs.tags) {
-        const enName = t.attributes?.name?.en?.trim();
-        if (enName) {
-          const lower = enName.toLowerCase();
-          const translated = GENRE_TRANSLATIONS[lower] || enName;
-          tagSet.add(translated);
-        }
+        addTag(t.attributes?.name?.en ?? "");
       }
     }
 
@@ -384,56 +390,3 @@ export class ChapterMapper {
     };
   }
 }
-
-const GENRE_TRANSLATIONS: Record<string, string> = {
-  action: "Acción",
-  adventure: "Aventura",
-  comedy: "Comedia",
-  drama: "Drama",
-  fantasy: "Fantasía",
-  horror: "Terror",
-  mystery: "Misterio",
-  psychological: "Psicológico",
-  romance: "Romance",
-  "sci-fi": "Ciencia Ficción",
-  "slice of life": "Recuentos de la vida",
-  supernatural: "Sobrenatural",
-  thriller: "Suspenso",
-  demons: "Demonios",
-  magic: "Magia",
-  "martial arts": "Artes Marciales",
-  military: "Militar",
-  monsters: "Monstruos",
-  music: "Música",
-  police: "Policíaco",
-  "post-apocalyptic": "Post-Apocalíptico",
-  reincarnation: "Reencarnación",
-  "school life": "Vida Escolar",
-  space: "Espacio",
-  sports: "Deportes",
-  superheroes: "Superhéroes",
-  survival: "Supervivencia",
-  "time travel": "Viajes en el tiempo",
-  vampires: "Vampiros",
-  "video games": "Videojuegos",
-  villainess: "Villana",
-  zombies: "Zombis",
-  isekai: "Isekai",
-  gore: "Gore",
-  "award winning": "Galardonado",
-  "official colored": "A Color",
-  crime: "Crimen",
-  philosophical: "Filosófico",
-  tragedy: "Tragedia",
-  historical: "Histórico",
-  aliens: "Alienígenas",
-  animals: "Animales",
-  ghosts: "Fantasmas",
-  mafia: "Mafia",
-  ninja: "Ninja",
-  samurai: "Samurái",
-  shounen: "Shounen",
-  seinen: "Seinen",
-  shoujo: "Shoujo",
-  josei: "Josei",
-};
