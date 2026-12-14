@@ -89,7 +89,7 @@ describe("MangaService (unit)", () => {
 
     const result = await service.getFeatured(5);
 
-    expect(repo.findFeaturedMangas).toHaveBeenCalledWith(5);
+    expect(repo.findFeaturedMangas).toHaveBeenCalledWith(5, undefined);
     expect(result[0]?.title).toBe("Jujutsu Kaisen");
     expect(result[0]?.latestVolume?.number).toBe(24);
   });
@@ -111,7 +111,7 @@ describe("MangaService (unit)", () => {
 
     const result = await service.getRecentUpdates(12);
 
-    expect(repo.findRecentUpdates).toHaveBeenCalledWith(12);
+    expect(repo.findRecentUpdates).toHaveBeenCalledWith(12, undefined);
     expect(result[0]?.title).toBe("My Hero Academia");
   });
 
@@ -135,7 +135,7 @@ describe("MangaService (unit)", () => {
 
     const result = await service.getRankings(10);
 
-    expect(repo.findTopRankings).toHaveBeenCalledWith(10);
+    expect(repo.findTopRankings).toHaveBeenCalledWith(10, undefined);
     expect(result[0]?.rank).toBe(1);
     expect(result[0]?.readersCount).toBe(42);
     expect(result[0]?.manga.title).toBe("Chainsaw Man");

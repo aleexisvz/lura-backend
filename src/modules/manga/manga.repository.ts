@@ -1,4 +1,4 @@
-import type { Prisma } from "@prisma/client";
+import type { MangaKind, Prisma } from "@prisma/client";
 import { prisma } from "../../infrastructure/database/prisma.js";
 import { keysetAfter, type PageRequest } from "../../shared/http/pagination.js";
 import type { UpdateMangaDTO, UpdateVolumeDTO } from "./manga.types.js";
@@ -12,11 +12,15 @@ const mangaWithTagsInclude = {
   },
 } as const;
 
-export type MangaListFilter = { tagIds: string[]; search: string };
+// Without a kind, a list holds both manga and light novels (the admin panel lists them all).
+export type MangaListFilter = { tagIds: string[]; search: string; kind?: MangaKind };
 
 // Every condition is an AND term, so the tag, search and cursor filters never overwrite each other.
 function mangaListWhere(filter: MangaListFilter, page: PageRequest): Prisma.MangaWhereInput {
   const conditions: Prisma.MangaWhereInput[] = [];
+  if (filter.kind) {
+    conditions.push({ kind: filter.kind });
+  }
   if (filter.tagIds.length > 0) {
     conditions.push({ mangaTags: { some: { tagId: { in: filter.tagIds } } } });
   }
@@ -50,8 +54,9 @@ export class MangaRepository {
     return prisma.manga.count({ where: mangaListWhere(filter, null) });
   }
 
-  findFeaturedMangas(limit = 6) {
+  findFeaturedMangas(limit = 6, kind?: MangaKind) {
     return prisma.manga.findMany({
+      ...(kind ? { where: { kind } } : {}),
       include: {
         mangaTags: {
           include: {
@@ -71,8 +76,9 @@ export class MangaRepository {
     });
   }
 
-  findRecentUpdates(limit = 12) {
+  findRecentUpdates(limit = 12, kind?: MangaKind) {
     return prisma.manga.findMany({
+      ...(kind ? { where: { kind } } : {}),
       include: {
         mangaTags: {
           include: {
@@ -92,10 +98,15 @@ export class MangaRepository {
     });
   }
 
-  async findTopRankings(limit = 10) {
+  async findTopRankings(limit = 10, kind?: MangaKind) {
+    // Light novels share the MANGA session type, so a ranking of one kind only counts that kind's sessions.
+    const kindIds = kind
+      ? (await prisma.manga.findMany({ where: { kind }, select: { id: true } })).map((m) => m.id)
+      : null;
+
     const sessions = await prisma.readingSession.groupBy({
       by: ["contentId"],
-      where: { contentType: "MANGA" },
+      where: { contentType: "MANGA", ...(kindIds ? { contentId: { in: kindIds } } : {}) },
       _count: { id: true },
       orderBy: {
         _count: {
@@ -111,6 +122,7 @@ export class MangaRepository {
     const mangas = await prisma.manga.findMany({
       where: {
         id: { in: rankedIds },
+        ...(kind ? { kind } : {}),
       },
       include: {
         mangaTags: {
@@ -138,6 +150,7 @@ export class MangaRepository {
       const fallbackMangas = await prisma.manga.findMany({
         where: {
           id: { notIn: Array.from(existingIds) },
+          ...(kind ? { kind } : {}),
         },
         include: {
           mangaTags: {
@@ -175,6 +188,7 @@ export class MangaRepository {
     description?: string;
     tagIds?: string[];
     status?: "EN_EMISION" | "FINALIZADO";
+    kind?: MangaKind;
   }) {
     return prisma.manga.create({
       data: {
@@ -183,6 +197,7 @@ export class MangaRepository {
         ...(data.author !== undefined ? { author: data.author } : {}),
         ...(data.description !== undefined ? { description: data.description } : {}),
         ...(data.status !== undefined ? { status: data.status } : {}),
+        ...(data.kind !== undefined ? { kind: data.kind } : {}),
         ...(data.tagIds !== undefined
           ? {
               mangaTags: {
@@ -207,6 +222,7 @@ export class MangaRepository {
         ...(data.author !== undefined ? { author: data.author } : {}),
         ...(data.description !== undefined ? { description: data.description } : {}),
         ...(data.status !== undefined ? { status: data.status } : {}),
+        ...(data.kind !== undefined ? { kind: data.kind } : {}),
         ...(data.tagIds !== undefined
           ? {
               mangaTags: {

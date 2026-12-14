@@ -1,4 +1,4 @@
-import type { TagScope } from "@prisma/client";
+import type { MangaKind, TagScope } from "@prisma/client";
 import type { FastifyReply, FastifyRequest } from "fastify";
 import { Readable } from "node:stream";
 import { randomUUID } from "node:crypto";
@@ -23,6 +23,7 @@ type RawManga = {
   description: string | null;
   coverPath: string | null;
   status: "EN_EMISION" | "FINALIZADO";
+  kind: MangaKind;
   createdAt: Date;
   volumes?: RawVolume[];
   mangaTags?: Array<{
@@ -98,18 +99,18 @@ export class MangaService {
     return { items: items.map((manga) => this.toPublicManga(manga)), nextCursor, total };
   }
 
-  async getFeatured(limit = 6) {
-    const mangas = await this.repo.findFeaturedMangas(limit);
+  async getFeatured(limit = 6, kind?: MangaKind) {
+    const mangas = await this.repo.findFeaturedMangas(limit, kind);
     return mangas.map((m) => this.toPublicMangaWithLatest(m));
   }
 
-  async getRecentUpdates(limit = 12) {
-    const mangas = await this.repo.findRecentUpdates(limit);
+  async getRecentUpdates(limit = 12, kind?: MangaKind) {
+    const mangas = await this.repo.findRecentUpdates(limit, kind);
     return mangas.map((m) => this.toPublicMangaWithLatest(m));
   }
 
-  async getRankings(limit = 10) {
-    const list = await this.repo.findTopRankings(limit);
+  async getRankings(limit = 10, kind?: MangaKind) {
+    const list = await this.repo.findTopRankings(limit, kind);
     return list.map((item, index) => ({
       rank: index + 1,
       readersCount: item.readersCount,
@@ -133,8 +134,10 @@ export class MangaService {
     tagIds: string[] = [],
     titleKanji?: string,
     description?: string,
-    status?: "EN_EMISION" | "FINALIZADO"
+    status?: "EN_EMISION" | "FINALIZADO",
+    kind?: MangaKind
   ) {
+    // Light novels use the manga tags.
     const validTagIds = await this.assertTagIdsForScope(tagIds, "MANGA");
     const created = await this.repo.createManga({
       title,
@@ -142,6 +145,7 @@ export class MangaService {
       ...(author && { author }),
       ...(description !== undefined ? { description } : {}),
       ...(status !== undefined ? { status } : {}),
+      ...(kind !== undefined ? { kind } : {}),
       tagIds: validTagIds,
     });
 
@@ -157,6 +161,7 @@ export class MangaService {
       description?: string;
       tagIds?: string[];
       status?: "EN_EMISION" | "FINALIZADO";
+      kind?: MangaKind;
     }
   ) {
     const existing = await this.repo.findMangaById(mangaId);
@@ -173,6 +178,7 @@ export class MangaService {
       ...(data.author !== undefined ? { author: data.author } : {}),
       ...(data.description !== undefined ? { description: data.description } : {}),
       ...(validTagIds !== undefined ? { tagIds: validTagIds } : {}),
+      ...(data.kind !== undefined ? { kind: data.kind } : {}),
     });
 
     return this.toPublicManga(updated);
@@ -428,6 +434,7 @@ export class MangaService {
       author: manga.author,
       description: manga.description,
       status: manga.status,
+      kind: manga.kind,
       tags,
       categories: tags.map((tag) => tag.name),
       coverUrl: this.toCoverUrl(manga.coverPath),

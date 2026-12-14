@@ -21,9 +21,16 @@ const PageImageParamsSchema = z.object({
   pageNumber: z.coerce.number().int().positive(),
 });
 
+const mangaKindSchema = z.enum(["MANGA", "LIGHT_NOVEL"]);
+
 const MangaListQuerySchema = z.object({
   q: z.string().trim().max(100).optional(),
   tagIds: z.string().optional(),
+  kind: mangaKindSchema.optional(),
+});
+
+const MangaKindQuerySchema = z.object({
+  kind: mangaKindSchema.optional(),
 });
 
 const CreateMangaSchema = z.object({
@@ -33,6 +40,7 @@ const CreateMangaSchema = z.object({
   description: z.string().trim().min(1).optional(),
   tagIds: tagIdsSchema.optional(),
   status: z.enum(["EN_EMISION", "FINALIZADO"]).optional(),
+  kind: mangaKindSchema.optional(),
 });
 
 const UpdateMangaSchema = z
@@ -43,6 +51,7 @@ const UpdateMangaSchema = z
     description: z.string().trim().min(1).optional(),
     tagIds: tagIdsSchema.optional(),
     status: z.enum(["EN_EMISION", "FINALIZADO"]).optional(),
+    kind: mangaKindSchema.optional(),
   })
   .refine((value) => Object.keys(value).length > 0, {
     message: "At least one field must be provided",
@@ -66,7 +75,7 @@ export class MangaController {
   constructor(private service: MangaService) {}
 
   getAllMangas = async (req: FastifyRequest, reply: FastifyReply) => {
-    const { tagIds, q } = MangaListQuerySchema.parse(req.query);
+    const { tagIds, q, kind } = MangaListQuerySchema.parse(req.query);
     const filter = {
       tagIds: tagIds
         ? tagIds
@@ -75,6 +84,7 @@ export class MangaController {
             .filter(Boolean)
         : [],
       search: q ?? "",
+      ...(kind ? { kind } : {}),
     };
 
     const page = parsePageRequest(req.query);
@@ -89,18 +99,21 @@ export class MangaController {
     return reply.send(mangas);
   };
 
-  getFeatured = async (_req: FastifyRequest, reply: FastifyReply) => {
-    const featured = await this.service.getFeatured(6);
+  getFeatured = async (req: FastifyRequest, reply: FastifyReply) => {
+    const { kind } = MangaKindQuerySchema.parse(req.query);
+    const featured = await this.service.getFeatured(6, kind);
     return reply.send(featured);
   };
 
-  getRecentUpdates = async (_req: FastifyRequest, reply: FastifyReply) => {
-    const updates = await this.service.getRecentUpdates(12);
+  getRecentUpdates = async (req: FastifyRequest, reply: FastifyReply) => {
+    const { kind } = MangaKindQuerySchema.parse(req.query);
+    const updates = await this.service.getRecentUpdates(12, kind);
     return reply.send(updates);
   };
 
-  getRankings = async (_req: FastifyRequest, reply: FastifyReply) => {
-    const rankings = await this.service.getRankings(5);
+  getRankings = async (req: FastifyRequest, reply: FastifyReply) => {
+    const { kind } = MangaKindQuerySchema.parse(req.query);
+    const rankings = await this.service.getRankings(5, kind);
     return reply.send(rankings);
   };
 
@@ -122,7 +135,7 @@ export class MangaController {
   };
 
   createManga = async (req: FastifyRequest, reply: FastifyReply) => {
-    const { title, titleKanji, author, description, tagIds, status } = CreateMangaSchema.parse(req.body);
+    const { title, titleKanji, author, description, tagIds, status, kind } = CreateMangaSchema.parse(req.body);
 
     const manga = await this.service.createManga(
       title,
@@ -130,7 +143,8 @@ export class MangaController {
       tagIds ?? [],
       titleKanji,
       description,
-      status
+      status,
+      kind
     );
 
     return reply.send(manga);
@@ -146,6 +160,7 @@ export class MangaController {
       ...(body.description !== undefined ? { description: body.description } : {}),
       ...(body.tagIds !== undefined ? { tagIds: body.tagIds } : {}),
       ...(body.status !== undefined ? { status: body.status } : {}),
+      ...(body.kind !== undefined ? { kind: body.kind } : {}),
     };
 
     const manga = await this.service.updateManga(mangaId, payload);
