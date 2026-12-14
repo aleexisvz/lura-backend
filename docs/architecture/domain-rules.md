@@ -3,6 +3,7 @@
 ## Content Model & Ownership
 
 - **Global Entities**: Manga, Volume, Page, Book, and Tag entities are global and shared across all platform users.
+- **Light Novels**: A light novel is a `Manga` with `kind = LIGHT_NOVEL`: volumes of page images, the manga tags (`MANGA` scope), and the same progress, completion and reading sessions (`contentType = MANGA`). Only the reading direction (left to right, in the frontend) and the finished counts in the profile stats tell it apart. Light novels are uploaded by hand; MangaDex ingestion only creates manga.
 - **Tag Names**: Always stored in lowercase with single spaces, whether an admin creates the tag or ingestion imports it from MangaDex.
 - **Tag Language**: Tag names are in English, as MangaDex sends them; ingestion does not translate them and stores `shounen` as `shōnen`.
 - **Volume Titles**: A volume without a title of its own is stored as `Volume <number>`, whether it comes from ingestion or from a manual upload.

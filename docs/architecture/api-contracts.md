@@ -62,10 +62,12 @@ No authentication, and excluded from the rate limit. Intended for monitors and h
 
 ## Manga Catalog (`/manga`)
 
-- `GET /manga` — List mangas. Optional `tagIds` filter and `q` search, and optional paging (see Pagination).
-- `GET /manga/featured` — Retrieve featured mangas.
-- `GET /manga/recent-updates` — Retrieve recently updated manga series.
-- `GET /manga/rankings` — Retrieve popular/top-rated manga series.
+Light novels live in this catalog too: each manga has a `kind`, `MANGA` or `LIGHT_NOVEL`, returned in every manga payload. The four list endpoints below take an optional `kind` query parameter; without it they return both kinds.
+
+- `GET /manga` — List mangas. Optional `tagIds` filter, `q` search and `kind` filter, and optional paging (see Pagination).
+- `GET /manga/featured` — Retrieve featured mangas. Optional `kind`.
+- `GET /manga/recent-updates` — Retrieve recently updated manga series. Optional `kind`.
+- `GET /manga/rankings` — Retrieve popular/top-rated manga series. Optional `kind`: only that kind's reading sessions are counted.
 - `GET /manga/:mangaId` — Retrieve manga series details, description, genres, and volume list.
 - `GET /manga/:mangaId/volumes` — List volumes for a specific manga.
 - `GET /manga/:mangaId/volumes/:volumeId/pages` — List pages of a volume:
@@ -82,8 +84,8 @@ No authentication, and excluded from the rate limit. Intended for monitors and h
     ]
   }
   ```
-- `POST /manga` (Admin) — Create a manga entry.
-- `PATCH /manga/:mangaId` (Admin) — Update manga metadata.
+- `POST /manga` (Admin) — Create a manga entry. Optional `kind` (default `MANGA`).
+- `PATCH /manga/:mangaId` (Admin) — Update manga metadata, `kind` included.
 - `DELETE /manga/:mangaId` (Admin) — Delete a manga and take its reading out of every user's XP, level, reading time and session count. Returns what was reversed. See "Deleting a Manga" in the domain rules.
   ```json
   { "id": "...", "title": "...", "usersAffected": 3, "xpRemoved": 240, "secondsRemoved": 7200, "sessionsRemoved": 12, "storageCleaned": true }
@@ -174,7 +176,7 @@ No authentication, and excluded from the rate limit. Intended for monitors and h
   - Returns: `{ "sessionId": "...", "startedAt": "..." }`
 - `POST /reading/sessions/:sessionId/end` — End a reading session and award XP:
   - Returns: `{ "durationSeconds": 900, "xpAwarded": 60 }`
-- `GET /users/me/reading-stats` — Unified statistics across Manga and Books:
+- `GET /users/me/reading-stats` — Unified statistics across Manga, Light Novels and Books. Reading time and pages are one total for every format. `totalVolumesRead` and `totalMangasRead` count manga only; `totalLightNovelVolumesRead` and `totalLightNovelsRead` count light novels:
   ```json
   {
     "totalSessions": 15,
@@ -188,6 +190,8 @@ No authentication, and excluded from the rate limit. Intended for monitors and h
     "totalVolumesRead": 4,
     "totalMangasRead": 2,
     "totalSeriesRead": 2,
+    "totalLightNovelVolumesRead": 3,
+    "totalLightNovelsRead": 1,
     "totalBooksRead": 1,
     "readingLevel": 5,
     "readingXpTotal": 420,

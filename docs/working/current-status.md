@@ -9,6 +9,7 @@
 
 ### 2. Content Management
 - Manga: Multi-volume management, cover image uploads, batch page uploads.
+- Light Novels: stored as manga with `kind = LIGHT_NOVEL` (page images, volumes, manga tags), uploaded by hand.
 - Books: EPUB uploads, cover image uploads, metadata editing, tag associations.
 - Ingestion: Background directory watcher and automatic chapter mapper.
 - Volume planning: `POST /ingestion/volume-plan` splits a series downloaded by chapters into volumes from the MangaDex map, checked against AniList (see `api-contracts.md`).
