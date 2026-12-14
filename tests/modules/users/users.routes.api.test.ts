@@ -329,6 +329,7 @@ describe("Users routes (api)", () => {
       }),
       recentSeries: expect.objectContaining({
         manga: expect.any(Array),
+        lightNovels: expect.any(Array),
         books: expect.any(Array),
       }),
       continueReading: expect.any(Array),

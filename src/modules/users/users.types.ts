@@ -59,6 +59,12 @@ export type PublicUserProfileDTO = {
       coverUrl: string | null;
       lastStartedAt: Date;
     }>;
+    lightNovels: Array<{
+      contentId: string;
+      title: string;
+      coverUrl: string | null;
+      lastStartedAt: Date;
+    }>;
     books: Array<{
       contentId: string;
       title: string;

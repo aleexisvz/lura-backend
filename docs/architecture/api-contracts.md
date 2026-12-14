@@ -56,7 +56,7 @@ No authentication, and excluded from the rate limit. Intended for monitors and h
 - `POST /users/me/upload-profile-image` — Upload avatar image (multipart form-data). Must be JPEG, PNG or WebP by content; otherwise 400 `INVALID_PARAMS`. Returns `{ profileImageUrl }` as an absolute CDN URL.
 - `GET /users/search?q=` — Search users by username (`query` is accepted as an alias of `q`). Optional `limit` (1–50, default 10). Returns `[{ id, username, profileImageUrl, readingLevel, readingXpTotal }]`.
 - `GET /users/rankings?limit=` — Top users by XP. `limit` 1–50, default 5. Returns `[{ rank, id, username, profileImageUrl, readingLevel, readingXpTotal, readingTimeTotalSeconds, role }]`.
-- `GET /users/:username` — Public profile: `{ id, username, role, createdAt, profileImageUrl, readingXpTotal, readingLevel, stats, recentSeries: { manga, books }, continueReading }`. `stats` has the same fields as `GET /users/me/reading-stats`.
+- `GET /users/:username` — Public profile: `{ id, username, role, createdAt, profileImageUrl, readingXpTotal, readingLevel, stats, recentSeries: { manga, lightNovels, books }, continueReading }`. `stats` has the same fields as `GET /users/me/reading-stats`.
 
 ---
 
@@ -204,8 +204,8 @@ Light novels live in this catalog too: each manga has a `kind`, `MANGA` or `LIGH
     "xpPerMinute": 4
   }
   ```
-- `GET /users/me/continue-reading` — Items in progress (unifying manga and books) sorted by last read.
-- `GET /users/me/recent-series` — Recently read manga series and books.
+- `GET /users/me/continue-reading` — Items in progress (unifying manga, light novels and books) sorted by last read. Manga and light novel items have `contentType: "MANGA"` and a `kind` (`MANGA` or `LIGHT_NOVEL`).
+- `GET /users/me/recent-series` — Recently read series: `{ manga, lightNovels, books }`, each list up to `limit` items.
 - `GET /manga/:mangaId/progress` — Current reading cursor for manga.
 - `POST /manga/:mangaId/progress` — Update manga reading position (`volumeId`, `page`).
 - `GET /manga/:mangaId/readers` — Up to 10 users with the most recent progress on the manga. Returns `[{ id, username, profileImageUrl, readingLevel, readingXpTotal, lastReadAt }]`.
