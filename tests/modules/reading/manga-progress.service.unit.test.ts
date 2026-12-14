@@ -269,8 +269,8 @@ describe("MangaProgressService (unit)", () => {
       { mangaId: "manga-2", volumeId: "vol-low", page: 10, updatedAt: new Date("2026-05-18T08:00:00Z") },
     ]);
     repo.findMangasByIds.mockResolvedValue([
-      { id: "manga-1", title: "Manga One", coverPath: "manga/1/cover.jpg" },
-      { id: "manga-2", title: "Manga Two", coverPath: null },
+      { id: "manga-1", title: "Manga One", coverPath: "manga/1/cover.jpg", kind: "MANGA" },
+      { id: "manga-2", title: "Manga Two", coverPath: null, kind: "LIGHT_NOVEL" },
     ]);
     repo.findVolumesByIds.mockResolvedValue([
       {
@@ -310,6 +310,7 @@ describe("MangaProgressService (unit)", () => {
       mangaId: "manga-1",
       volumeId: "vol-1",
       pageNumber: 15,
+      kind: "MANGA",
       mangaTitle: "Manga One",
       progressPercent: 50,
       coverUrl: "https://cdn.example.com/manga/1/vol/3/cover.jpg",
@@ -322,6 +323,7 @@ describe("MangaProgressService (unit)", () => {
     });
     expect(result[2]).toMatchObject({
       volumeId: "vol-low",
+      kind: "LIGHT_NOVEL",
       pageNumber: 10,
       progressPercent: 25,
     });

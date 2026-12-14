@@ -1,4 +1,4 @@
-import { ReadingSessionRepository } from "./reading-session.repository.js";
+import { ReadingSessionRepository, type RecentSeriesRawItem } from "./reading-session.repository.js";
 import { MangaProgressRepository } from "./manga-progress.repository.js";
 import { VolumeCompletionRepository } from "./volume-completion.repository.js";
 import { buildReadingLevelSnapshot, calculateSessionXp, getXpMultiplierInfo } from "./reading-xp.js";
@@ -253,24 +253,23 @@ export class ReadingSessionService {
     }
 
     async getRecentSeries(userId: string, limit = 12) {
-        const [manga, books] = await Promise.all([
-            this.repo.findRecentMangaSeriesByUser(userId, limit),
+        const [manga, lightNovels, books] = await Promise.all([
+            this.repo.findRecentMangaSeriesByUser(userId, limit, "MANGA"),
+            this.repo.findRecentMangaSeriesByUser(userId, limit, "LIGHT_NOVEL"),
             this.repo.findRecentBookSeriesByUser(userId, limit),
         ]);
 
+        const toDTO = (item: RecentSeriesRawItem) => ({
+            contentId: item.contentId,
+            title: item.title,
+            coverUrl: item.coverPath ? this.storage.getPublicUrl(item.coverPath) : null,
+            lastStartedAt: item.lastStartedAt,
+        });
+
         return {
-            manga: manga.map((item) => ({
-                contentId: item.contentId,
-                title: item.title,
-                coverUrl: item.coverPath ? this.storage.getPublicUrl(item.coverPath) : null,
-                lastStartedAt: item.lastStartedAt,
-            })),
-            books: books.map((item) => ({
-                contentId: item.contentId,
-                title: item.title,
-                coverUrl: item.coverPath ? this.storage.getPublicUrl(item.coverPath) : null,
-                lastStartedAt: item.lastStartedAt,
-            })),
+            manga: manga.map(toDTO),
+            lightNovels: lightNovels.map(toDTO),
+            books: books.map(toDTO),
         };
     }
 

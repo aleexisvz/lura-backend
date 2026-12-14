@@ -76,6 +76,7 @@ export class MangaProgressRepository {
                 id: true,
                 title: true,
                 coverPath: true,
+                kind: true,
             },
         })
     }

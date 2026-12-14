@@ -122,6 +122,7 @@ export class MangaProgressService {
                 manga.id,
                 {
                     title: manga.title,
+                    kind: manga.kind,
                     coverUrl: manga.coverPath ? this.storage.getPublicUrl(manga.coverPath) : null,
                 },
             ])
@@ -174,6 +175,8 @@ export class MangaProgressService {
 
                 return {
                     contentType: "MANGA" as const,
+                    // Light novels are MANGA content; the kind tells the profile which tab they go in.
+                    kind: manga?.kind ?? "MANGA",
                     mangaId: entry.mangaId,
                     volumeId: entry.volumeId,
                     pageNumber: entry.page,

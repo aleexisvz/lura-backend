@@ -1,3 +1,4 @@
+import type { MangaKind } from "@prisma/client";
 import { prisma } from "../../infrastructure/database/prisma.js";
 
 export type RecentSeriesRawItem = {
@@ -178,7 +179,12 @@ export class ReadingSessionRepository {
         return user?.readingSessionsCount ?? 0;
     }
 
-    async findRecentMangaSeriesByUser(userId: string, limit: number): Promise<RecentSeriesRawItem[]> {
+    // Light novels share the MANGA session type, so the kind is told apart through the manga.
+    async findRecentMangaSeriesByUser(
+        userId: string,
+        limit: number,
+        kind: MangaKind
+    ): Promise<RecentSeriesRawItem[]> {
         const grouped = await prisma.readingSession.groupBy({
             by: ["contentId"],
             where: {
@@ -190,18 +196,13 @@ export class ReadingSessionRepository {
             },
         });
 
-        const ordered = grouped
-            .filter((item) => item._max.startedAt)
-            .sort((a, b) => b._max.startedAt!.getTime() - a._max.startedAt!.getTime())
-            .slice(0, limit);
-
-        const mangaIds = ordered.map((item) => item.contentId);
-        if (mangaIds.length === 0) {
+        const sessionMangaIds = grouped.map((item) => item.contentId);
+        if (sessionMangaIds.length === 0) {
             return [];
         }
 
         const mangas = await prisma.manga.findMany({
-            where: { id: { in: mangaIds } },
+            where: { id: { in: sessionMangaIds }, kind },
             select: {
                 id: true,
                 title: true,
@@ -210,6 +211,11 @@ export class ReadingSessionRepository {
         });
 
         const mangaById = new Map(mangas.map((manga) => [manga.id, manga]));
+
+        const ordered = grouped
+            .filter((item) => item._max.startedAt && mangaById.has(item.contentId))
+            .sort((a, b) => b._max.startedAt!.getTime() - a._max.startedAt!.getTime())
+            .slice(0, limit);
 
         return ordered
             .map((item) => {

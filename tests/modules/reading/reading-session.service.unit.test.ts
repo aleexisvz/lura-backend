@@ -365,14 +365,25 @@ describe("ReadingSessionService (unit)", () => {
   });
 
   it("getRecentSeries() should return items ordered and mapped by type", async () => {
-    repo.findRecentMangaSeriesByUser.mockResolvedValue([
-      {
-        contentId: "m-1",
-        title: "Manga 1",
-        coverPath: "manga/m-1/cover/cover.webp",
-        lastStartedAt: new Date("2026-05-01T10:00:00.000Z"),
-      },
-    ]);
+    repo.findRecentMangaSeriesByUser.mockImplementation(async (_userId: string, _limit: number, kind: string) =>
+      kind === "LIGHT_NOVEL"
+        ? [
+            {
+              contentId: "ln-1",
+              title: "Light Novel 1",
+              coverPath: null,
+              lastStartedAt: new Date("2026-05-01T08:00:00.000Z"),
+            },
+          ]
+        : [
+            {
+              contentId: "m-1",
+              title: "Manga 1",
+              coverPath: "manga/m-1/cover/cover.webp",
+              lastStartedAt: new Date("2026-05-01T10:00:00.000Z"),
+            },
+          ]
+    );
     repo.findRecentBookSeriesByUser.mockResolvedValue([
       {
         contentId: "b-1",
@@ -384,7 +395,8 @@ describe("ReadingSessionService (unit)", () => {
 
     const result = await service.getRecentSeries("user-1", 12);
 
-    expect(repo.findRecentMangaSeriesByUser).toHaveBeenCalledWith("user-1", 12);
+    expect(repo.findRecentMangaSeriesByUser).toHaveBeenCalledWith("user-1", 12, "MANGA");
+    expect(repo.findRecentMangaSeriesByUser).toHaveBeenCalledWith("user-1", 12, "LIGHT_NOVEL");
     expect(repo.findRecentBookSeriesByUser).toHaveBeenCalledWith("user-1", 12);
     expect(result).toEqual({
       manga: [
@@ -393,6 +405,14 @@ describe("ReadingSessionService (unit)", () => {
           title: "Manga 1",
           coverUrl: "https://cdn.example.com/manga/m-1/cover/cover.webp",
           lastStartedAt: new Date("2026-05-01T10:00:00.000Z"),
+        },
+      ],
+      lightNovels: [
+        {
+          contentId: "ln-1",
+          title: "Light Novel 1",
+          coverUrl: null,
+          lastStartedAt: new Date("2026-05-01T08:00:00.000Z"),
         },
       ],
       books: [
