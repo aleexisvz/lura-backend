@@ -40,6 +40,12 @@ enum Role {
   ADMIN
 }
 
+// A light novel is stored as a manga: volumes of page images, read with the same reader.
+enum MangaKind {
+  MANGA
+  LIGHT_NOVEL
+}
+
 enum MangaStatus {
   EN_EMISION
   FINALIZADO
@@ -53,6 +59,7 @@ model Manga {
   description String?
   coverPath String?
   status    MangaStatus @default(EN_EMISION)
+  kind      MangaKind   @default(MANGA)
 
   volumes   Volume[]
   mangaTags MangaTag[]
@@ -60,6 +67,8 @@ model Manga {
   ingestionTracker MangaIngestionTracker?
 
   createdAt DateTime @default(now())
+
+  @@index([kind])
 }
 
 model Book {

@@ -49,6 +49,43 @@ describe("Manga routes (api)", () => {
     ]);
   });
 
+  it("GET /manga?kind should list only that kind, and no kind lists both", async () => {
+    await prisma.manga.create({ data: { title: "A manga" } });
+    await prisma.manga.create({ data: { title: "A light novel", kind: "LIGHT_NOVEL" } });
+
+    const lightNovels = await app.inject({
+      method: "GET",
+      url: "/manga?kind=LIGHT_NOVEL",
+      headers: buildAuthHeader(app, "USER"),
+    });
+    expect(lightNovels.statusCode).toBe(200);
+    expect(lightNovels.json()).toEqual([
+      expect.objectContaining({ title: "A light novel", kind: "LIGHT_NOVEL" }),
+    ]);
+
+    const mangas = await app.inject({
+      method: "GET",
+      url: "/manga?kind=MANGA",
+      headers: buildAuthHeader(app, "USER"),
+    });
+    expect(mangas.json().map((manga: { title: string }) => manga.title)).toEqual(["A manga"]);
+
+    const all = await app.inject({ method: "GET", url: "/manga", headers: buildAuthHeader(app, "USER") });
+    expect(all.json()).toHaveLength(2);
+  });
+
+  it("POST /manga should create a light novel when kind is given", async () => {
+    const response = await app.inject({
+      method: "POST",
+      url: "/manga",
+      headers: buildAuthHeader(app, "ADMIN"),
+      payload: { title: "Spice and Wolf", kind: "LIGHT_NOVEL" },
+    });
+
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toMatchObject({ title: "Spice and Wolf", kind: "LIGHT_NOVEL" });
+  });
+
   it("GET /manga?tagIds should filter by OR logic", async () => {
     const actionTag = await prisma.tag.create({
       data: {

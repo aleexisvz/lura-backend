@@ -5,6 +5,7 @@ export type CreateMangaDTO = {
   description?: string
   tagIds?: string[]
   status?: "EN_EMISION" | "FINALIZADO"
+  kind?: "MANGA" | "LIGHT_NOVEL"
 }
 
 export type UpdateMangaDTO = {
@@ -14,6 +15,7 @@ export type UpdateMangaDTO = {
   description?: string
   tagIds?: string[]
   status?: "EN_EMISION" | "FINALIZADO"
+  kind?: "MANGA" | "LIGHT_NOVEL"
 }
 
 export type CreateVolumeDTO = {
