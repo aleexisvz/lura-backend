@@ -204,7 +204,7 @@ describe("ReadingSession routes (api)", () => {
     expect(stats.xpProgressPercent).toBeGreaterThanOrEqual(0);
   });
 
-  it("GET /users/me/recent-series should return separated recent manga and books", async () => {
+  it("GET /users/me/recent-series should return separated recent manga, light novels and books", async () => {
     await app.inject({
       method: "POST",
       url: "/reading/sessions/start",
@@ -219,8 +219,18 @@ describe("ReadingSession routes (api)", () => {
       payload: { contentType: "BOOK", contentId: "book-1" },
     });
 
+    await app.inject({
+      method: "POST",
+      url: "/reading/sessions/start",
+      headers: buildAuthHeader(app, "USER"),
+      payload: { contentType: "MANGA", contentId: "ln-1" },
+    });
+
     await prisma.manga.create({
       data: { id: "manga-1", title: "Manga One" },
+    });
+    await prisma.manga.create({
+      data: { id: "ln-1", title: "Light Novel One", kind: "LIGHT_NOVEL" },
     });
     await prisma.book.create({
       data: { id: "book-1", title: "Book One" },
@@ -238,6 +248,14 @@ describe("ReadingSession routes (api)", () => {
         expect.objectContaining({
           contentId: "manga-1",
           title: "Manga One",
+          coverUrl: null,
+          lastStartedAt: expect.any(String),
+        }),
+      ],
+      lightNovels: [
+        expect.objectContaining({
+          contentId: "ln-1",
+          title: "Light Novel One",
           coverUrl: null,
           lastStartedAt: expect.any(String),
         }),
