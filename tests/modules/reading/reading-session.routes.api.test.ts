@@ -151,6 +151,8 @@ describe("ReadingSession routes (api)", () => {
         totalVolumesRead: 0,
         totalMangasRead: 0,
         totalSeriesRead: 0,
+        totalLightNovelVolumesRead: 0,
+        totalLightNovelsRead: 0,
         totalBooksRead: 0,
         readingLevel: 1,
         readingXpTotal: 0,

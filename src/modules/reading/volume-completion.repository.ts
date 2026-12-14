@@ -1,3 +1,4 @@
+import type { MangaKind } from "@prisma/client";
 import { prisma } from "../../infrastructure/database/prisma.js";
 
 export class VolumeCompletionRepository {
@@ -15,9 +16,10 @@ export class VolumeCompletionRepository {
         });
     }
 
-    async totalCompletedByUser(userId: string): Promise<number> {
+    // Manga and light novels are counted apart: the kind comes from the volume's manga.
+    async totalCompletedByUser(userId: string, kind: MangaKind): Promise<number> {
         const result = await prisma.volumeCompletion.aggregate({
-            where: { userId },
+            where: { userId, Volume: { Manga: { kind } } },
             _sum: { timesCompleted: true },
         });
         return result._sum.timesCompleted ?? 0;
@@ -31,10 +33,10 @@ export class VolumeCompletionRepository {
         return records.map((r) => r.volumeId);
     }
 
-    async countCompletedMangasByUser(userId: string): Promise<number> {
+    async countCompletedMangasByUser(userId: string, kind: MangaKind): Promise<number> {
         const completionsByManga = await prisma.volumeCompletion.groupBy({
             by: ["mangaId"],
-            where: { userId, isActive: true },
+            where: { userId, isActive: true, Volume: { Manga: { kind } } },
             _count: { volumeId: true },
         });
 

@@ -287,8 +287,12 @@ describe("ReadingSessionService (unit)", () => {
     progressRepo.sumPagesReadByUser.mockResolvedValue({
       _sum: { page: 120, historicalPagesRead: 30 },
     });
-    completionRepo.totalCompletedByUser.mockResolvedValue(7);
-    completionRepo.countCompletedMangasByUser.mockResolvedValue(2);
+    completionRepo.totalCompletedByUser.mockImplementation(async (_userId: string, kind: string) =>
+      kind === "LIGHT_NOVEL" ? 4 : 7
+    );
+    completionRepo.countCompletedMangasByUser.mockImplementation(async (_userId: string, kind: string) =>
+      kind === "LIGHT_NOVEL" ? 1 : 2
+    );
     bookProgress.countCompletedForUser.mockResolvedValue(2);
     repo.getUserReadingXpTotal.mockResolvedValue(95);
 
@@ -304,6 +308,8 @@ describe("ReadingSessionService (unit)", () => {
       totalVolumesRead: 7,
       totalMangasRead: 2,
       totalSeriesRead: 2,
+      totalLightNovelVolumesRead: 4,
+      totalLightNovelsRead: 1,
       totalBooksRead: 2,
       readingLevel: 3,
       readingXpTotal: 95,
@@ -344,6 +350,8 @@ describe("ReadingSessionService (unit)", () => {
       totalVolumesRead: 0,
       totalMangasRead: 0,
       totalSeriesRead: 0,
+      totalLightNovelVolumesRead: 0,
+      totalLightNovelsRead: 0,
       totalBooksRead: 0,
       readingLevel: 1,
       readingXpTotal: 0,
