@@ -44,7 +44,8 @@ No authentication, and excluded from the rate limit. Intended for monitors and h
 ## Authentication (`/auth`)
 
 - `POST /auth/register` — Register a new account (`username`, `email`, `password`). It is always a `USER`; a `role` in the body is ignored.
-- `POST /auth/login` — Authenticate and receive a Bearer JWT token (`email`, `password`).
+- `POST /auth/login` — Authenticate and receive a Bearer JWT token (`email`, `password`). The token expires after `JWT_EXPIRES_IN` (default 15 minutes); keep the session with `/auth/refresh`. A token without an expiry is rejected.
+- `POST /auth/refresh` (Bearer token) — Trade a still valid token for a new one. No body. Returns the same `{ token, user }` as login, with the user read again from the database. 401 `SESSION_EXPIRED` once `SESSION_MAX_AGE_SECONDS` (default 12 hours) have passed since login, 401 `INVALID_TOKEN` if the token expired or the account no longer exists.
 - `POST /auth/promote` (Admin) — Promote a target user to `ADMIN` role (`userId`).
 
 ---

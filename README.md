@@ -65,6 +65,8 @@ CORS_ORIGINS=http://localhost:5173
 # JWT Authentication
 JWT_SECRET=tu_secreto_super_seguro_con_mas_de_10_caracteres
 JWT_EXPIRES_IN=15m
+# Cuánto puede renovarse una sesión con POST /auth/refresh desde el login, en segundos (12 h).
+SESSION_MAX_AGE_SECONDS=43200
 
 # Cloudflare R2 Storage (S3 API)
 S3_ENDPOINT=https://<ACCOUNT_ID>.r2.cloudflarestorage.com

@@ -4,6 +4,7 @@
 
 ### 1. Authentication & Users
 - JWT-based authentication with strict rate limiting on `/auth/login` and `/auth/register`.
+- Tokens expire after `JWT_EXPIRES_IN`; `POST /auth/refresh` renews a session in use for up to `SESSION_MAX_AGE_SECONDS` since login.
 - Role-based authorization (`ADMIN` and `USER`).
 - User profile management with avatar uploads to Cloudflare R2.
 
