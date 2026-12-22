@@ -24,7 +24,7 @@ describe("Book progress routes (api)", () => {
     await prisma.user.create({
       data: { id: "user-other-id", email: "other@tests.local", username: "other_test", password: "hash" },
     });
-    otherUserHeader = { authorization: `Bearer ${app.jwt.sign({ email: "other@tests.local", role: "USER" }, { sub: "user-other-id" })}` };
+    otherUserHeader = { authorization: `Bearer ${app.jwt.sign({ email: "other@tests.local", role: "USER" }, { sub: "user-other-id", expiresIn: "15m" })}` };
 
     bookId = (await prisma.book.create({ data: { title: "Dune" } })).id;
   });

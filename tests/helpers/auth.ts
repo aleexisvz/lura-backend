@@ -10,6 +10,7 @@ export function buildAuthHeader(app: FastifyInstance, role: TestRole = "USER") {
     },
     {
       sub: `${role.toLowerCase()}-test-id`,
+      expiresIn: "15m",
     }
   );
 
