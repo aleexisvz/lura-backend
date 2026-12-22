@@ -24,6 +24,10 @@
 - **Estimate When No Source Knows**: Sources come first. For a finished series with no map, the chapters are split evenly across AniList's volume count. Otherwise, and for chapters newer than the map, they are grouped into volumes of about 200 pages (printed volumes usually hold 170 to 220), keeping sub-chapters with their whole chapter. Every such volume is marked `estimated` for the admin to review.
 - **Comick and Kitsu Rejected**: Comick blocks server requests on its chapter endpoint (403), and Kitsu sets `volumeNumber` to 1 on every chapter.
 
+## Authentication
+- **Sliding Renewal, Not Refresh Tokens**: A still valid token is traded for a new one, up to 12 hours after login. It needs no new table or token storage, and keeps a stolen token short-lived unless it is renewed. There is no revocation or logout on the server; refresh tokens are the next step if that is needed. A token from the last renewal can outlive the 12 hours by one token lifetime.
+- **Expiry Set on Every Sign**: Options passed to `jwt.sign` replace the plugin defaults, which had left tokens without an expiry. The service passes `expiresIn` itself, and verification requires `exp`.
+
 ## Observability
 - **Pino Adaptive Request Logging**: Replaced noisy multi-line logs with concise single-line HTTP summaries in development, retaining structured JSON output for production environments.
 
