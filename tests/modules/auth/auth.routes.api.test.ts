@@ -44,6 +44,23 @@ describe("Auth routes (api)", () => {
     );
   });
 
+  it("POST /auth/register should ignore a requested role", async () => {
+    const response = await app.inject({
+      method: "POST",
+      url: "/auth/register",
+      payload: {
+        email: "intruder@test.dev",
+        username: "intruder",
+        password: "secret123",
+        role: "ADMIN",
+      },
+    });
+
+    expect(response.statusCode).toBe(200);
+    expect(response.json().user.role).toBe("USER");
+    expect(app.jwt.decode<{ role: string }>(response.json().token)!.role).toBe("USER");
+  });
+
   it("POST /auth/register should validate invalid params", async () => {
     const response = await app.inject({
       method: "POST",
