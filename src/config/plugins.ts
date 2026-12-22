@@ -36,7 +36,7 @@ export async function registerPlugins(app: FastifyInstance) {
 
   if (env.NODE_ENV !== "test") {
     await app.register(rateLimit, {
-      max: 100,
+      max: 300,
       timeWindow: "1 minute",
     });
   }
