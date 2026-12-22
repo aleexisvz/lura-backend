@@ -7,6 +7,7 @@ export function buildAuthHeader(app: FastifyInstance, role: TestRole = "USER") {
     {
       email: `${role.toLowerCase()}@tests.local`,
       role,
+      authTime: Math.floor(Date.now() / 1000),
     },
     {
       sub: `${role.toLowerCase()}-test-id`,

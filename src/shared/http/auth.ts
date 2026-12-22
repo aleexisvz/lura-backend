@@ -7,8 +7,10 @@ import { unauthorized } from "../errors/error-factory.js";
 // can read req.user without casting.
 declare module "@fastify/jwt" {
   interface FastifyJWT {
-    payload: { email: string; role: Role };
-    user: { sub: string; email: string; role: Role };
+    // authTime: when the user logged in, in seconds. Renewed tokens keep it.
+    payload: { email: string; role: Role; authTime?: number };
+    // Tokens issued before authTime existed only have iat.
+    user: { sub: string; email: string; role: Role; authTime?: number; iat: number };
   }
 }
 

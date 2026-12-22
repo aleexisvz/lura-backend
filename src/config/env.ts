@@ -37,6 +37,8 @@ const EnvSchema = z.object({
   // Accepts any value understood by the jsonwebtoken "expiresIn" option.
   // Examples: "15m", "1h", "7d".
   JWT_EXPIRES_IN: z.string().default("15m"),
+  // How long a session can be kept alive with POST /auth/refresh, counted from login.
+  SESSION_MAX_AGE_SECONDS: z.coerce.number().int().positive().default(43200),
 
   // Cloud Storage (R2 / S3)
   S3_ENDPOINT: z.string().url(),
