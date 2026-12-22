@@ -11,7 +11,6 @@ const RegisterSchema = z.object({
     .max(32, "Username cannot exceed 32 characters")
     .regex(/^[\p{L}\p{N}_-]+$/u, "Username can only contain letters, numbers, Kanji/Japanese characters, underscores, and hyphens"),
   password: z.string().min(6),
-  role: z.enum(["USER", "ADMIN"]).optional(),
 });
 
 const LoginSchema = z.object({
@@ -28,12 +27,7 @@ export class AuthController {
 
   register = async (req: FastifyRequest, reply: FastifyReply) => {
     const dto = RegisterSchema.parse(req.body);
-    const result = await this.service.register({
-      email: dto.email,
-      username: dto.username,
-      password: dto.password,
-      ...(dto.role ? { role: dto.role } : {}),
-    });
+    const result = await this.service.register(dto);
     return reply.send(result);
   };
 
