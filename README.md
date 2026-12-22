@@ -81,6 +81,18 @@ READING_XP_WEEKEND_MULTIPLIER=2
 
 ---
 
+## Primer administrador
+
+El registro siempre crea usuarios `USER`. El primer administrador (y cualquiera en producción, donde `/auth/promote` está deshabilitado) se asigna directamente en la base de datos, después de registrar la cuenta:
+
+```sql
+UPDATE "User" SET role = 'ADMIN' WHERE email = 'tu@correo.com';
+```
+
+El rol viaja en el token: hay que volver a iniciar sesión para que se aplique.
+
+---
+
 ## Instalación y Arranque
 
 1. **Instalar dependencias** (el proyecto usa pnpm, ver `packageManager` en `package.json`):
