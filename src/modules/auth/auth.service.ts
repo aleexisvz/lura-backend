@@ -1,9 +1,12 @@
 import bcrypt from "bcrypt";
 import type { FastifyInstance } from "fastify";
+import type { Role } from "@prisma/client";
 import { AuthRepository } from "./auth.repository.js";
 import type { AuthResponseDTO, LoginDTO, RegisterDTO } from "./auth.types.js";
 import { conflict, forbidden, notFound, unauthorized } from "../../shared/errors/error-factory.js";
 import { env } from "../../config/env.js";
+
+const nowInSeconds = () => Math.floor(Date.now() / 1000);
 
 export class AuthService {
   constructor(
@@ -34,15 +37,7 @@ export class AuthService {
     const passwordHash = await bcrypt.hash(dto.password, 10);
     const user = await this.repo.createUser(email, username, passwordHash);
 
-    // JWT payload: { email, role } are custom claims; sub (subject) = userId
-    // follows the JWT standard and is used to identify the user on each request.
-    // Example decoded payload: { sub: "cuid...", email: "a@b.com", role: "USER" }
-    const token = this.app.jwt.sign(
-      { email: user.email, role: user.role },
-      { sub: user.id, expiresIn: env.JWT_EXPIRES_IN }
-    );
-
-    return { token, user };
+    return { token: this.signToken(user, nowInSeconds()), user };
   }
 
   async login(dto: LoginDTO): Promise<AuthResponseDTO> {
@@ -60,10 +55,7 @@ export class AuthService {
       throw unauthorized("INVALID_CREDENTIALS", "Invalid credentials");
     }
 
-    const token = this.app.jwt.sign(
-      { email: user.email, role: user.role },
-      { sub: user.id, expiresIn: env.JWT_EXPIRES_IN }
-    );
+    const token = this.signToken(user, nowInSeconds());
 
     // The password field is intentionally omitted from the response —
     // only the public user shape is returned.
@@ -76,6 +68,30 @@ export class AuthService {
         role: user.role,
       },
     };
+  }
+
+  // Trades a still valid token for a new one, so a session in use outlives the token lifetime.
+  // The user is read again, so a deleted account or a changed role takes effect here.
+  async refresh(userId: string, authTime: number): Promise<AuthResponseDTO> {
+    if (nowInSeconds() - authTime >= env.SESSION_MAX_AGE_SECONDS) {
+      throw unauthorized("SESSION_EXPIRED", "Session expired, log in again");
+    }
+
+    const user = await this.repo.findSessionUserById(userId);
+    if (!user) {
+      throw unauthorized("INVALID_TOKEN", "Invalid token");
+    }
+
+    return { token: this.signToken(user, authTime), user };
+  }
+
+  // JWT payload: { email, role, authTime } are custom claims; sub (subject) = userId
+  // follows the JWT standard and is used to identify the user on each request.
+  private signToken(user: { id: string; email: string; role: Role }, authTime: number) {
+    return this.app.jwt.sign(
+      { email: user.email, role: user.role, authTime },
+      { sub: user.id, expiresIn: env.JWT_EXPIRES_IN }
+    );
   }
 
   async promoteToAdmin(email: string) {

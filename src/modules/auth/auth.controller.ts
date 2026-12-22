@@ -37,6 +37,12 @@ export class AuthController {
     return reply.send(result);
   };
 
+  refresh = async (req: FastifyRequest, reply: FastifyReply) => {
+    const { sub, authTime, iat } = req.user;
+    const result = await this.service.refresh(sub, authTime ?? iat);
+    return reply.send(result);
+  };
+
   promoteToAdmin = async (req: FastifyRequest, reply: FastifyReply) => {
     const { email } = PromoteSchema.parse(req.body);
     const user = await this.service.promoteToAdmin(email);

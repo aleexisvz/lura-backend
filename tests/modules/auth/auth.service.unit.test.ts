@@ -52,7 +52,7 @@ describe("AuthService (unit)", () => {
     expect(await bcrypt.compare("secret123", hash)).toBe(true);
 
     expect(sign).toHaveBeenCalledWith(
-      { email: "user@test.dev", role: "USER" },
+      { email: "user@test.dev", role: "USER", authTime: expect.any(Number) },
       { sub: "user-1", expiresIn: expect.any(String) }
     );
 
@@ -109,7 +109,7 @@ describe("AuthService (unit)", () => {
 
     expect(repo.findUserByEmail).toHaveBeenCalledWith("admin@test.dev");
     expect(sign).toHaveBeenCalledWith(
-      { email: "admin@test.dev", role: "ADMIN" },
+      { email: "admin@test.dev", role: "ADMIN", authTime: expect.any(Number) },
       { sub: "admin-1", expiresIn: expect.any(String) }
     );
 

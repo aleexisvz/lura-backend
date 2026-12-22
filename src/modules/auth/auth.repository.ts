@@ -23,6 +23,13 @@ export class AuthRepository {
     });
   }
 
+  async findSessionUserById(id: string) {
+    return prisma.user.findUnique({
+      where: { id },
+      select: { id: true, email: true, username: true, role: true },
+    });
+  }
+
   async promoteUserToAdmin(email: string) {
     return prisma.user.update({
       where: { email },

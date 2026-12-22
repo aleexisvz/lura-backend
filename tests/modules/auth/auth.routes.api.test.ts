@@ -1,6 +1,8 @@
 import type { FastifyInstance } from "fastify";
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { buildApp } from "../../../src/app.js";
+import { env } from "../../../src/config/env.js";
+import { prisma } from "../../../src/infrastructure/database/prisma.js";
 import { resetTestDatabase, disconnectTestDatabase } from "../../helpers/db.js";
 
 describe("Auth routes (api)", () => {
@@ -17,6 +19,90 @@ describe("Auth routes (api)", () => {
   afterAll(async () => {
     await app.close();
     await disconnectTestDatabase();
+  });
+
+  async function registerUser() {
+    const response = await app.inject({
+      method: "POST",
+      url: "/auth/register",
+      payload: { email: "session@test.dev", username: "session_user", password: "secret123" },
+    });
+    return response.json() as { token: string; user: { id: string } };
+  }
+
+  const refresh = (token: string) =>
+    app.inject({ method: "POST", url: "/auth/refresh", headers: { authorization: `Bearer ${token}` } });
+
+  const getMe = (token: string) =>
+    app.inject({ method: "GET", url: "/users/me", headers: { authorization: `Bearer ${token}` } });
+
+  // Moves the clock forward. Only Date is faked, so the database keeps working.
+  const passMinutes = (minutes: number) => vi.setSystemTime(Date.now() + minutes * 60_000);
+
+  describe("POST /auth/refresh", () => {
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ["Date"] });
+    });
+
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it("keeps a session in use alive past the token lifetime", async () => {
+      const { token: loginToken } = await registerUser();
+      const { iat, exp } = app.jwt.decode<{ iat: number; exp: number }>(loginToken)!;
+      const lifetimeMinutes = (exp - iat) / 60;
+
+      let token = loginToken;
+      for (let i = 0; i < 3; i++) {
+        passMinutes(lifetimeMinutes * 0.75);
+        const response = await refresh(token);
+        expect(response.statusCode).toBe(200);
+        token = response.json().token;
+      }
+
+      expect((await getMe(token)).statusCode).toBe(200);
+      expect((await getMe(loginToken)).statusCode).toBe(401);
+    });
+
+    it("rejects an expired token", async () => {
+      const { token } = await registerUser();
+      passMinutes(24 * 60);
+
+      expect((await refresh(token)).json().code).toBe("INVALID_TOKEN");
+    });
+
+    it("stops renewing when the maximum session age is reached", async () => {
+      const { user } = await registerUser();
+      const authTime = Math.floor(Date.now() / 1000) - env.SESSION_MAX_AGE_SECONDS;
+      const token = app.jwt.sign({ email: "session@test.dev", role: "USER", authTime }, { sub: user.id, expiresIn: "15m" });
+
+      const response = await refresh(token);
+
+      expect(response.statusCode).toBe(401);
+      expect(response.json().code).toBe("SESSION_EXPIRED");
+    });
+
+    it("keeps the login time and reads the role again", async () => {
+      const { token, user } = await registerUser();
+      const before = app.jwt.decode<{ authTime: number }>(token)!;
+      await prisma.user.update({ where: { id: user.id }, data: { role: "ADMIN" } });
+      passMinutes(5);
+
+      const response = await refresh(token);
+
+      expect(response.json().user.role).toBe("ADMIN");
+      expect(app.jwt.decode(response.json().token)).toEqual(
+        expect.objectContaining({ role: "ADMIN", authTime: before.authTime })
+      );
+    });
+
+    it("rejects a deleted user", async () => {
+      const { token, user } = await registerUser();
+      await prisma.user.delete({ where: { id: user.id } });
+
+      expect((await refresh(token)).statusCode).toBe(401);
+    });
   });
 
   it("POST /auth/register should register user", async () => {
