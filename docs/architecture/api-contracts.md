@@ -43,7 +43,7 @@ No authentication, and excluded from the rate limit. Intended for monitors and h
 
 ## Authentication (`/auth`)
 
-- `POST /auth/register` — Register a new account (`username`, `email`, `password`).
+- `POST /auth/register` — Register a new account (`username`, `email`, `password`). It is always a `USER`; a `role` in the body is ignored.
 - `POST /auth/login` — Authenticate and receive a Bearer JWT token (`email`, `password`).
 - `POST /auth/promote` (Admin) — Promote a target user to `ADMIN` role (`userId`).
 
