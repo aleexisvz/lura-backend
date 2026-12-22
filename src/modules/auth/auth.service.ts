@@ -39,7 +39,7 @@ export class AuthService {
     // Example decoded payload: { sub: "cuid...", email: "a@b.com", role: "USER" }
     const token = this.app.jwt.sign(
       { email: user.email, role: user.role },
-      { sub: user.id }
+      { sub: user.id, expiresIn: env.JWT_EXPIRES_IN }
     );
 
     return { token, user };
@@ -62,7 +62,7 @@ export class AuthService {
 
     const token = this.app.jwt.sign(
       { email: user.email, role: user.role },
-      { sub: user.id }
+      { sub: user.id, expiresIn: env.JWT_EXPIRES_IN }
     );
 
     // The password field is intentionally omitted from the response —

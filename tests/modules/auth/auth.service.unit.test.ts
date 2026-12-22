@@ -53,7 +53,7 @@ describe("AuthService (unit)", () => {
 
     expect(sign).toHaveBeenCalledWith(
       { email: "user@test.dev", role: "USER" },
-      { sub: "user-1" }
+      { sub: "user-1", expiresIn: expect.any(String) }
     );
 
     expect(result.token).toBe("jwt-register-token");
@@ -110,7 +110,7 @@ describe("AuthService (unit)", () => {
     expect(repo.findUserByEmail).toHaveBeenCalledWith("admin@test.dev");
     expect(sign).toHaveBeenCalledWith(
       { email: "admin@test.dev", role: "ADMIN" },
-      { sub: "admin-1" }
+      { sub: "admin-1", expiresIn: expect.any(String) }
     );
 
     expect(result).toEqual({

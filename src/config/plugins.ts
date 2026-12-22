@@ -44,5 +44,7 @@ export async function registerPlugins(app: FastifyInstance) {
   await app.register(jwt, {
     secret: env.JWT_SECRET,
     sign: { expiresIn: env.JWT_EXPIRES_IN },
+    // Rejects tokens without an expiry, such as the ones issued before it was applied to them.
+    verify: { requiredClaims: ["exp"] },
   });
 }

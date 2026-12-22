@@ -113,6 +113,25 @@ describe("Auth routes (api)", () => {
     });
   });
 
+  it("issues tokens that expire after JWT_EXPIRES_IN, and accepts none without an expiry", async () => {
+    const response = await app.inject({
+      method: "POST",
+      url: "/auth/register",
+      payload: { email: "expiry@test.dev", username: "expiry_user", password: "secret123" },
+    });
+    const { iat, exp } = app.jwt.decode<{ iat: number; exp: number }>(response.json().token)!;
+    expect(exp - iat).toBe(15 * 60);
+
+    // Passing options to sign() drops the default lifetime.
+    const endless = app.jwt.sign({ email: "expiry@test.dev", role: "USER" }, { sub: "anyone" });
+    const rejected = await app.inject({
+      method: "GET",
+      url: "/users/me",
+      headers: { authorization: `Bearer ${endless}` },
+    });
+    expect(rejected.statusCode).toBe(401);
+  });
+
   it("POST /auth/login should reject invalid credentials", async () => {
     await app.inject({
       method: "POST",
