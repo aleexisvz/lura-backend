@@ -1,0 +1,12 @@
+{
+  // Production build: only src, so the entry point is dist/server.js.
+  // tsconfig.json also covers tests and scripts, and is used for typechecking.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "rootDir": "src",
+    "outDir": "dist",
+    "declaration": false,
+    "declarationMap": false
+  },
+  "include": ["src"]
+}
