@@ -1,6 +1,7 @@
 import bcrypt from "bcrypt";
 import type { FastifyInstance } from "fastify";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { env } from "../../../src/config/env.js";
 import { AuthService } from "../../../src/modules/auth/auth.service.js";
 
 describe("AuthService (unit)", () => {
@@ -18,6 +19,11 @@ describe("AuthService (unit)", () => {
   } as unknown as FastifyInstance;
 
   let service: AuthService;
+  const registrationEnabled = env.REGISTRATION_ENABLED;
+
+  afterEach(() => {
+    env.REGISTRATION_ENABLED = registrationEnabled;
+  });
 
   beforeEach(() => {
     vi.clearAllMocks();
@@ -65,6 +71,17 @@ describe("AuthService (unit)", () => {
         role: "USER",
       })
     );
+  });
+
+  it("register() should reject new accounts when registration is closed", async () => {
+    env.REGISTRATION_ENABLED = false;
+
+    await expect(
+      service.register({ email: "user@test.dev", username: "user_test", password: "secret123" })
+    ).rejects.toMatchObject({ code: "REGISTRATION_DISABLED", statusCode: 403 });
+
+    expect(repo.findUserByEmail).not.toHaveBeenCalled();
+    expect(repo.createUser).not.toHaveBeenCalled();
   });
 
   it("register() should fail when email already exists", async () => {

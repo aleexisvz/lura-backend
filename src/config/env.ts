@@ -11,7 +11,7 @@ if (process.env.NODE_ENV !== "test") {
 // All environment variables are validated at startup.
 // If a required variable is missing or fails its constraint,
 // Zod throws immediately and the process does not start.
-const EnvSchema = z.object({
+export const EnvSchema = z.object({
   NODE_ENV: z.string().default("development"),
   LOG_LEVEL: z
     .enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"])
@@ -39,6 +39,9 @@ const EnvSchema = z.object({
   JWT_EXPIRES_IN: z.string().default("15m"),
   // How long a session can be kept alive with POST /auth/refresh, counted from login.
   SESSION_MAX_AGE_SECONDS: z.coerce.number().int().positive().default(43200),
+  // Whether POST /auth/register accepts new accounts. When unset, it is open everywhere except in
+  // production, so a deployment that forgets the variable stays closed.
+  REGISTRATION_ENABLED: z.enum(["true", "false"]).optional(),
 
   // Cloud Storage (R2 / S3)
   S3_ENDPOINT: z.string().url(),
@@ -50,6 +53,11 @@ const EnvSchema = z.object({
   READING_XP_PER_MINUTE: z.coerce.number().int().positive().default(2),
   READING_XP_SESSION_CAP_SECONDS: z.coerce.number().int().positive().default(1800),
   READING_XP_WEEKEND_MULTIPLIER: z.coerce.number().int().positive().default(2),
-});
+}).transform((values) => ({
+  ...values,
+  REGISTRATION_ENABLED: values.REGISTRATION_ENABLED
+    ? values.REGISTRATION_ENABLED === "true"
+    : values.NODE_ENV !== "production",
+}));
 
 export const env = EnvSchema.parse(process.env);
