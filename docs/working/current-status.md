@@ -5,6 +5,7 @@
 ### 1. Authentication & Users
 - JWT-based authentication with strict rate limiting on `/auth/login` and `/auth/register`.
 - Tokens expire after `JWT_EXPIRES_IN`; `POST /auth/refresh` renews a session in use for up to `SESSION_MAX_AGE_SECONDS` since login.
+- Registration can be closed with `REGISTRATION_ENABLED`, and is closed by default in production.
 - Role-based authorization (`ADMIN` and `USER`).
 - User profile management with avatar uploads to Cloudflare R2.
 
@@ -40,7 +41,7 @@
 ### 7. Operations & Tooling
 - Health endpoints: `/health` (liveness) and `/health/ready` (readiness, checks the database).
 - Graceful shutdown on `SIGTERM` and `SIGINT`: stops cron jobs, drains HTTP requests, closes database connections.
-- Bounded in-memory EPUB cache (200 MB, least-recently-used eviction).
+- Bounded in-memory EPUB cache (`EPUB_CACHE_MAX_MB`, 200 MB by default, least-recently-used eviction).
 - Typecheck (`tsc --noEmit`) runs in CI before the tests.
 - pnpm is the only package manager, pinned through `packageManager`.
 - Local test database through `docker compose`; tests no longer use Neon by default.

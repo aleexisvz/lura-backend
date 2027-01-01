@@ -27,12 +27,14 @@
 ## Authentication
 - **Sliding Renewal, Not Refresh Tokens**: A still valid token is traded for a new one, up to 12 hours after login. It needs no new table or token storage, and keeps a stolen token short-lived unless it is renewed. There is no revocation or logout on the server; refresh tokens are the next step if that is needed. A token from the last renewal can outlive the 12 hours by one token lifetime.
 - **Expiry Set on Every Sign**: Options passed to `jwt.sign` replace the plugin defaults, which had left tokens without an expiry. The service passes `expiresIn` itself, and verification requires `exp`.
+- **Registration Closed by Default in Production**: The deployment is for personal use. An unset variable leaves it closed, so forgetting it cannot open the library to strangers.
 
 ## Observability
 - **Pino Adaptive Request Logging**: Replaced noisy multi-line logs with concise single-line HTTP summaries in development, retaining structured JSON output for production environments.
 
 ## Operations
 - **Global Rate Limit of 300 per Minute**: Each IP may send 300 requests per minute, because browsing the app quickly reached the earlier limit of 100. `/auth/login` and `/auth/register` stay at 10 per minute to slow down password guessing.
+- **Proxy Hops, Not "Trust Everything"**: The client IP comes from `X-Forwarded-For` only for the number of proxies in `TRUST_PROXY_HOPS`. Trusting the whole header would let a client send a fake address and avoid the login limit.
 - **Health Endpoints Without Rate Limit**: `/health` and `/health/ready` are exempt from the global rate limit, because monitors poll them often and a 429 would make a healthy instance look down.
 - **Readiness Error Body**: The 503 body follows the standard `{ code, message, details }` contract, because the app normalizes every error response to that shape. Internal database errors are logged, not returned.
 - **Graceful Shutdown Budget**: The HTTP close is capped at 10 s; after that the process closes the database and exits, so a stuck request cannot block a deploy.
@@ -45,4 +47,4 @@
 
 ## Storage & Reading
 - **Book Progress in PostgreSQL**: Moved from `storage/book-progress.json` to the `BookProgress` table with a unique `(userId, bookId)` key. The old store had a cross-user fallback key, which is why it was replaced.
-- **Bounded EPUB Cache**: The in-memory EPUB cache is capped at 200 MB with least-recently-used eviction, so memory does not grow with every book opened.
+- **Bounded EPUB Cache**: The in-memory EPUB cache is capped (`EPUB_CACHE_MAX_MB`, 200 MB by default) with least-recently-used eviction, so memory does not grow with every book opened.
