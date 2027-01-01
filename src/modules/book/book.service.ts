@@ -1,3 +1,4 @@
+import { env } from "../../config/env.js";
 import type { TagScope } from "@prisma/client";
 import path from "node:path";
 import type { FastifyReply, FastifyRequest } from "fastify";
@@ -21,7 +22,7 @@ import {
 type CachedEpub = { buffer: Buffer; filename: string };
 
 // Upper bound for all EPUB buffers kept in memory at the same time.
-export const EPUB_CACHE_MAX_BYTES = 200 * 1024 * 1024;
+export const EPUB_CACHE_MAX_BYTES = env.EPUB_CACHE_MAX_MB * 1024 * 1024;
 
 export class BookService {
   constructor(
