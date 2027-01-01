@@ -37,7 +37,7 @@ Desarrollado con Fastify v5, Prisma v7 + PostgreSQL, JWT para autenticación, Cl
 
 ## Requisitos Previos
 
-- Node.js 22+ (el CI usa Node 22)
+- Node.js 22+ (CI and hosting platforms read the version from `.node-version`)
 - pnpm 10 (la versión exacta está fijada en `packageManager` de `package.json`)
 - Docker (para la base de datos de pruebas local, ver abajo)
 - PostgreSQL disponible (local o en la nube, ej. Neon)
@@ -67,6 +67,12 @@ JWT_SECRET=tu_secreto_super_seguro_con_mas_de_10_caracteres
 JWT_EXPIRES_IN=15m
 # Cuánto puede renovarse una sesión con POST /auth/refresh desde el login, en segundos (12 h).
 SESSION_MAX_AGE_SECONDS=43200
+# Optional: accept new accounts. When unset: open, except with NODE_ENV=production.
+# REGISTRATION_ENABLED=false
+# Optional: reverse proxies in front of the app (default 0).
+# TRUST_PROXY_HOPS=1
+# Optional: memory for the EPUB cache, in MB (default 200; 0 disables it).
+# EPUB_CACHE_MAX_MB=50
 
 # Cloudflare R2 Storage (S3 API)
 S3_ENDPOINT=https://<ACCOUNT_ID>.r2.cloudflarestorage.com
@@ -85,7 +91,7 @@ READING_XP_WEEKEND_MULTIPLIER=2
 
 ## Primer administrador
 
-El registro siempre crea usuarios `USER`. El primer administrador (y cualquiera en producción, donde `/auth/promote` está deshabilitado) se asigna directamente en la base de datos, después de registrar la cuenta:
+El registro siempre crea usuarios `USER`. El primer administrador (y cualquiera en producción, donde `/auth/promote` está deshabilitado) se asigna directamente en la base de datos, después de registrar la cuenta (in production, registration is closed unless `REGISTRATION_ENABLED=true`):
 
 ```sql
 UPDATE "User" SET role = 'ADMIN' WHERE email = 'tu@correo.com';
@@ -125,6 +131,20 @@ El servidor iniciará por defecto en `http://localhost:3001`.
 
 ---
 
+## Production
+
+Nothing is deployed yet. These are the commands and settings a host needs:
+
+- **Build:** `pnpm install --frozen-lockfile --prod=false && pnpm run prisma:generate && pnpm run build`. `--prod=false` is needed because `NODE_ENV=production` makes pnpm skip TypeScript.
+- **Migrations:** `pnpm run prisma:deploy`, with `DIRECT_DATABASE_URL` set to the Neon host without `-pooler`.
+- **Start:** `pnpm start`, which runs `dist/server.js`.
+- **Health check:** `/health`. Do not poll `/health/ready`: each call queries the database and keeps Neon from suspending.
+- **Variables:** everything in `.env.example`, with `NODE_ENV=production` and its own `JWT_SECRET`. On a 512 MB host set `EPUB_CACHE_MAX_MB=50`.
+- **Registration:** closed by default. Existing accounts can still log in.
+- **`TRUST_PROXY_HOPS`:** check it after the first deployment. Send a request and look at `remoteAddress` in the logs: it must be your public IP. If it is a proxy address, raise the value by one. Do not go higher than needed, because a client could then fake its IP and skip the login rate limit.
+
+---
+
 ## Scripts Disponibles
 
 | Comando | Descripción |
@@ -137,7 +157,8 @@ El servidor iniciará por defecto en `http://localhost:3001`.
 | `pnpm run build` | Compila el código TypeScript a JavaScript (`dist/`) |
 | `pnpm start` | Ejecuta la aplicación compilada en producción |
 | `pnpm run prisma:generate` | Regenera el cliente de Prisma |
-| `pnpm run prisma:migrate` | Aplica migraciones pendientes en la base de datos |
+| `pnpm run prisma:migrate` | Creates and applies migrations. Development only: it can ask to reset the database |
+| `pnpm run prisma:deploy` | Applies the existing migrations. The one to use in production |
 | `pnpm run images:volume-covers:thumbnails` | Reduce las portadas de volumen guardadas a tamaño completo (simulacro por defecto; con `--apply` escribe en R2) |
 | `pnpm run images:cache-control` | Añade la cabecera `Cache-Control` a las páginas y portadas ya subidas a R2 (simulacro por defecto; con `--apply` escribe; admite `--prefix` y `--limit`) |
 

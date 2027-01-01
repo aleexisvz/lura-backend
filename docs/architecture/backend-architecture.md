@@ -99,7 +99,7 @@ All binary assets (manga page images, covers, avatars, and EPUB files) are manag
 
 ## EPUB Cache
 
-- EPUB files are cached in memory per process, bounded to 200 MB in total, with least-recently-used eviction. An upload invalidates the cached file.
+- EPUB files are cached in memory per process, bounded in total by `EPUB_CACHE_MAX_MB` (200 MB by default), with least-recently-used eviction. An upload invalidates the cached file.
 - EPUB downloads still pass through the backend (`GET /books/:bookId/file`). The rule against proxying applies to images; moving EPUB delivery to the CDN is a pending decision.
 
 ## Error Pipeline & Logging
