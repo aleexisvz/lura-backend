@@ -1,6 +1,7 @@
 import type { FastifyInstance } from "fastify";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { buildApp } from "../../src/app.js";
+import { env } from "../../src/config/env.js";
 import { disconnectTestDatabase } from "../helpers/db.js";
 
 const ALLOWED_ORIGIN = "http://localhost:5173";
@@ -64,6 +65,28 @@ describe("HTTP security (api)", () => {
     expect(notFound.statusCode).toBe(404);
     expect(notFound.headers["x-request-id"]).toEqual(expect.any(String));
     expect(notFound.headers["x-request-id"]).not.toBe(ok.headers["x-request-id"]);
+  });
+
+  // The client sends a fake address; each trusted proxy appends the one it received the request from.
+  it.each([
+    [0, "127.0.0.1"],
+    [1, "10.0.0.1"],
+    [2, "203.0.113.7"],
+  ])("with %i trusted proxies, the client IP is %s", async (hops, expectedIp) => {
+    const configuredHops = env.TRUST_PROXY_HOPS;
+    env.TRUST_PROXY_HOPS = hops;
+    const proxiedApp = await buildApp();
+    env.TRUST_PROXY_HOPS = configuredHops;
+    proxiedApp.get("/test-ip", async (request) => ({ ip: request.ip }));
+
+    const response = await proxiedApp.inject({
+      method: "GET",
+      url: "/test-ip",
+      headers: { "x-forwarded-for": "1.2.3.4, 203.0.113.7, 10.0.0.1" },
+    });
+    await proxiedApp.close();
+
+    expect(response.json().ip).toBe(expectedIp);
   });
 
   it("sends security headers on API responses", async () => {

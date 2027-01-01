@@ -20,6 +20,11 @@ export const EnvSchema = z.object({
   // automatically, so PORT can be used directly as a number throughout the app.
   PORT: z.coerce.number().default(3001),
 
+  // How many reverse proxies sit in front of the app. Each one appends an address to
+  // X-Forwarded-For, and this tells which entry is the client. Too low and every user shares the
+  // proxy's rate limit; too high and a client can fake its address. 0 ignores the header.
+  TRUST_PROXY_HOPS: z.coerce.number().int().nonnegative().default(0),
+
   DATABASE_URL: z.string().min(1),
 
   // Browser origins allowed to call the API, comma separated. Add the frontend's

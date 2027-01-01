@@ -61,6 +61,8 @@ export async function buildApp() {
   const app = Fastify({
     logger: getFastifyLoggerConfig(),
     disableRequestLogging: isDev,
+    // The rate limit counts requests by client IP, which comes from the proxy when there is one.
+    trustProxy: env.TRUST_PROXY_HOPS,
   });
 
   // Every response carries the request id, so a reported error can be found in the logs.
