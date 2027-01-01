@@ -17,6 +17,10 @@ export class AuthService {
   ) {}
 
   async register(dto: RegisterDTO): Promise<AuthResponseDTO> {
+    if (!env.REGISTRATION_ENABLED) {
+      throw forbidden("REGISTRATION_DISABLED", "Registration is closed");
+    }
+
     // Normalize the email so "User@Example.COM" and "user@example.com" are
     // treated as the same account. The trim removes accidental whitespace.
     const email = dto.email.trim().toLowerCase();
