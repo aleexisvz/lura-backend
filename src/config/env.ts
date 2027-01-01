@@ -55,6 +55,9 @@ export const EnvSchema = z.object({
   S3_BUCKET_NAME: z.string().min(1),
   S3_PUBLIC_URL: z.string().url(),
 
+  // Memory for the EPUB cache, in MB. Lower it on a host with little RAM; 0 disables the cache.
+  EPUB_CACHE_MAX_MB: z.coerce.number().int().nonnegative().default(200),
+
   READING_XP_PER_MINUTE: z.coerce.number().int().positive().default(2),
   READING_XP_SESSION_CAP_SECONDS: z.coerce.number().int().positive().default(1800),
   READING_XP_WEEKEND_MULTIPLIER: z.coerce.number().int().positive().default(2),
