@@ -46,7 +46,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version-file: .node-version
           cache: pnpm
           cache-dependency-path: pnpm-lock.yaml
 
@@ -58,6 +58,10 @@ jobs:
 
       - name: Typecheck
         run: pnpm run typecheck
+
+      # `pnpm start` runs dist/server.js, so a build that puts it elsewhere must fail here.
+      - name: Build
+        run: pnpm run build && test -f dist/server.js
 
       - name: Run test suite with coverage
         run: pnpm run test:coverage
