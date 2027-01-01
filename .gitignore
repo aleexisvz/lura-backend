@@ -16,6 +16,9 @@ out/
 .env.*.local
 .env.local
 
+# Editor backup and undo files. Vim writes copies of .env, secrets included.
+*~
+
 # Logs
 logs
 *.log
