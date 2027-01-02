@@ -133,15 +133,30 @@ El servidor iniciará por defecto en `http://localhost:3001`.
 
 ## Production
 
-Nothing is deployed yet. These are the commands and settings a host needs:
+The API runs on Render (free plan) and deploys `main` after its checks pass. The web app runs on Cloudflare Pages. These are the commands and settings the host needs:
 
 - **Build:** `pnpm install --frozen-lockfile --prod=false && pnpm run prisma:generate && pnpm run build`. `--prod=false` is needed because `NODE_ENV=production` makes pnpm skip TypeScript.
-- **Migrations:** `pnpm run prisma:deploy`, with `DIRECT_DATABASE_URL` set to the Neon host without `-pooler`.
+- **Migrations:** `pnpm run prisma:deploy`, at the end of the build command, with `DIRECT_DATABASE_URL` set to the Neon host without `-pooler`.
 - **Start:** `pnpm start`, which runs `dist/server.js`.
 - **Health check:** `/health`. Do not poll `/health/ready`: each call queries the database and keeps Neon from suspending.
 - **Variables:** everything in `.env.example`, with `NODE_ENV=production` and its own `JWT_SECRET`. On a 512 MB host set `EPUB_CACHE_MAX_MB=50`.
 - **Registration:** closed by default. Existing accounts can still log in.
-- **`TRUST_PROXY_HOPS`:** check it after the first deployment. Send a request and look at `remoteAddress` in the logs: it must be your public IP. If it is a proxy address, raise the value by one. Do not go higher than needed, because a client could then fake its IP and skip the login rate limit.
+- **`TRUST_PROXY_HOPS`:** check it after the first deployment. Send a request and look at `remoteAddress` in the logs: it must be your public IP. If it is a proxy address, raise the value by one. Do not go higher than needed, because a client could then fake its IP and skip the login rate limit. On Render the right value is 3.
+
+### Database backups
+
+`.github/workflows/backup.yml` runs `scripts/backup-database.sh` every day at 07:17 UTC. It dumps the database, restores the dump into a scratch database to prove that it works, and uploads it to a private R2 bucket. GitHub emails you when a run fails. To run it by hand: `gh workflow run backup.yml`.
+
+- **What is kept:** `daily/` for 30 days and `monthly/` (the last backup of each month) for 365 days. The lifecycle rules of the bucket delete the old files.
+- **What is not covered:** the images and EPUB files in R2. The dump only has the database.
+- **Secrets of the GitHub repository:** `BACKUP_DATABASE_URL` (direct host, without `-pooler`, with a read-only role), `BACKUP_S3_ENDPOINT`, `BACKUP_S3_BUCKET`, `BACKUP_S3_ACCESS_KEY` and `BACKUP_S3_SECRET_KEY` (a token limited to the backup bucket).
+- **Pauses:** GitHub disables scheduled workflows in a public repository after 60 days without activity. Turn it on again with `gh workflow enable backup.yml`.
+
+To restore, download a `.dump` file from the bucket and load it into a **new, empty** database first. Check it there before you point the app at it:
+
+```bash
+pg_restore --clean --if-exists --exit-on-error --no-owner --no-privileges --dbname="<direct URL of the new database>" lura.dump
+```
 
 ---
 
