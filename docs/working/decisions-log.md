@@ -39,6 +39,7 @@
 - **Readiness Error Body**: The 503 body follows the standard `{ code, message, details }` contract, because the app normalizes every error response to that shape. Internal database errors are logged, not returned.
 - **Graceful Shutdown Budget**: The HTTP close is capped at 10 s; after that the process closes the database and exits, so a stuck request cannot block a deploy.
 - **Local Test Database by Default**: Tests use `localhost:5432/lura_test` unless `DATABASE_URL_TEST` is set. Shared remote databases are not used for tests, because the reset helper truncates tables and remote locks made runs flaky.
+- **Backups Outside Neon, Tested on Every Run**: Neon's free plan only keeps a few hours of history, so a daily GitHub Actions job dumps the database to a private R2 bucket. Each dump is restored into a scratch database before the upload, because an untested backup may not work. Dumps are never workflow artifacts: the repository is public, and they hold emails and password hashes. The job uses a read-only database role and a token for that bucket only, so a leaked secret cannot change the library.
 
 ## Tooling & Process
 - **pnpm Only**: `pnpm-lock.yaml` is the only lockfile. `package-lock.json` was removed because two lockfiles gave two sources of truth. The version is fixed in `packageManager`; the CI workflow must not set a second version.
